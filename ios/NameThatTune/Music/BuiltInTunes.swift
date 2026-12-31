@@ -12,7 +12,8 @@ final class BuiltInTunes: MusicSource {
         let notes: [[Double]] // start, length (both in beats), MIDI pitch
     }
 
-    static let genres = ["Nursery", "Classical", "Patriotic", "Folk", "Holiday", "Party"]
+    /// Only used by Random: the melodies are far too old for the real genres.
+    static let groups = ["Kids", "Classical", "Anthems", "Folk", "Holiday", "Party"]
 
     let tunes: [Tune]
     private let scores: [String: Score]
@@ -25,7 +26,11 @@ final class BuiltInTunes: MusicSource {
         scores = Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) })
         tunes = list.map { s in
             let n = Array(s.notes.prefix(9))
-            let contour = (1..<n.count).map { [n[$0][2] - n[$0 - 1][2], log2(n[$0][1] / n[$0 - 1][1])] }
+            var contour: [[Double]] = []
+            for i in 1..<n.count {
+                let step: Double = n[i][2] - n[i - 1][2], ratio: Double = n[i][1] / n[i - 1][1]
+                contour.append([step, log2(ratio)])
+            }
             return Tune(id: s.id, title: s.title, genre: s.genre, year: s.year, aka: s.aka, contour: contour)
         }
         engine.attach(node)
@@ -49,7 +54,7 @@ final class BuiltInTunes: MusicSource {
         try AVAudioSession.sharedInstance().setCategory(.playback)
         try AVAudioSession.sharedInstance().setActive(true)
         if !engine.isRunning { try engine.start() }
-        node.scheduleBuffer(buffer, at: nil, options: clip == nil ? .loops : [])
+        node.scheduleBuffer(buffer, at: nil, options: clip == nil ? .loops : [], completionHandler: nil)
         node.play()
     }
     func stop() { node.stop() }

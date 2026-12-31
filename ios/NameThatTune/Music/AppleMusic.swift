@@ -4,13 +4,14 @@ import MusicKit
 /// Real songs, played through the phone owner's Apple Music subscription.
 @MainActor
 final class AppleMusic: MusicSource {
-    static let genres = ["Pop", "Hip-Hop", "R&B", "Rock", "Country", "Dance", "Latin", "Alternative", "Metal", "Soul", "K-Pop", "Christmas", "Disney"]
     /// What players see, what to search for, and the first year it covers. "Current" is the charts right now.
     static let eras: [(name: String, search: String, from: Int)] = [("70s", "70s", 1970), ("80s", "80s", 1980), ("90s", "90s", 1990), ("00s", "2000s", 2000), ("10s", "2010s", 2010), ("20s", "2020s", 2020), ("Current", "", 0)]
 
     private let player = ApplicationMusicPlayer.shared
     private var catalog: [String: Song] = [:]
     private var ready: String?
+    /// On when only girl or boy singers were asked for, so wrong answers keep to that too.
+    private var singersOnly = false
     private var ending: Task<Void, Never>?
 
     // MARK: Finding songs
@@ -38,6 +39,7 @@ final class AppleMusic: MusicSource {
     }
 
     private func collect(_ mix: SongMix) async throws -> [Song] {
+        singersOnly = false
         let theme = mix.theme.trimmingCharacters(in: .whitespacesAndNewlines)
         if !theme.isEmpty {
             var out: [Song] = []
@@ -46,31 +48,49 @@ final class AppleMusic: MusicSource {
             return out
         }
         let eras = Self.eras.filter { mix.eras.contains($0.name) }
-        let decades = eras.isEmpty ? [""] : eras.map(\.search), genres = mix.genres.isEmpty ? [""] : Array(mix.genres)
+        let chosen = GenreChoice.all.filter { mix.genres.contains($0.name) }
+        if let singers = chosen.compactMap(\.singers).first { singersOnly = true; return try await sung(by: singers, eras: eras.map(\.from)) }
+        let decades = eras.isEmpty ? [""] : eras.map(\.search)
+        let genres = chosen.isEmpty ? [GenreChoice(name: "")] : chosen
         let combos = decades.flatMap { d in genres.map { g in (d, g) } }.shuffled().prefix(8)
         var out: [Song] = []
         for (decade, genre) in combos {
             if decade.isEmpty, !eras.isEmpty { out += try await current(genre); continue }
-            let term = decade.isEmpty && genre.isEmpty ? "Hits Essentials" : [decade, genre, genre.isEmpty ? "Hits Essentials" : "Essentials"].filter { !$0.isEmpty }.joined(separator: " ")
+            let term = [decade, genre.search, genre.search.isEmpty ? "Hits Essentials" : "Essentials"].filter { !$0.isEmpty }.joined(separator: " ")
             out += try await fromPlaylists(term, playlists: combos.count == 1 ? 4 : 2)
         }
         guard !eras.isEmpty else { return out }
         // Keep to the chosen decades when the dates allow. Remasters carry late dates, so never empty the set over it.
-        let thisYear = Calendar(identifier: .gregorian).component(.year, from: Date())
-        let dated = out.filter { s in
-            guard let y = year(s) else { return true }
-            return eras.contains { $0.from == 0 ? y >= thisYear - 1 : ($0.from..<$0.from + 10).contains(y) }
-        }
+        let dated = out.filter { inEras($0, eras.map(\.from)) }
         return dated.count >= 20 ? dated : out
     }
 
+    /// `from` is the first year of a decade, or 0 for right now.
+    private func inEras(_ s: Song, _ from: [Int]) -> Bool {
+        guard !from.isEmpty, let y = year(s) else { return true }
+        let thisYear = Calendar(identifier: .gregorian).component(.year, from: Date())
+        return from.contains { $0 == 0 ? y >= thisYear - 1 : ($0..<$0 + 10).contains(y) }
+    }
+
+    /// Songs by singers from the list who were big in the chosen eras.
+    private func sung(by singers: GenreChoice.Singers, eras: [Int]) async throws -> [Song] {
+        let fitting = Singer.list(singers).filter { s in eras.isEmpty || eras.contains { $0 == 0 ? s.to >= 2020 : s.from <= $0 && $0 <= s.to } }
+        var out: [Song] = []
+        for s in fitting.shuffled().prefix(18) {
+            let songs = try await search(s.name, limit: 25)
+            // Leads only: a guest verse shouldn't count.
+            out += songs.filter { $0.artistName.lowercased().hasPrefix(s.name.lowercased()) && inEras($0, eras) }.shuffled().prefix(9)
+        }
+        return out
+    }
+
     /// The most played songs right now, topped up from "today's hits" playlists when a genre is chosen.
-    private func current(_ genre: String) async throws -> [Song] {
+    private func current(_ genre: GenreChoice) async throws -> [Song] {
         var request = MusicCatalogChartsRequest(kinds: [.mostPlayed], types: [Song.self])
         request.limit = 50
         let charts = try await request.response().songCharts.flatMap { Array($0.items) }
-        if genre.isEmpty { return charts }
-        return charts.filter { $0.genreNames.contains { $0.localizedCaseInsensitiveContains(genre) } } + (try await fromPlaylists("Today's \(genre) hits", playlists: 2))
+        if genre.name.isEmpty { return charts }
+        return charts.filter { s in genre.chart.contains { g in s.genreNames.contains { $0.localizedCaseInsensitiveContains(g) } } } + (try await fromPlaylists("Today's \(genre.search) hits", playlists: 2))
     }
 
     private func fromPlaylists(_ term: String, playlists count: Int) async throws -> [Song] {
@@ -103,7 +123,7 @@ final class AppleMusic: MusicSource {
     /// Same artist, and songs whose titles share the most telling word.
     func lookalikes(for tune: Tune, in pool: [Tune]) async -> [Tune] {
         var extra = (try? await search(tune.artist, limit: 20)) ?? []
-        if let word = Matching.words(tune.title).max(by: { $0.count < $1.count }) { extra += (try? await search(word, limit: 20)) ?? [] }
+        if !singersOnly, let word = Matching.words(tune.title).max(by: { $0.count < $1.count }) { extra += (try? await search(word, limit: 20)) ?? [] }
         return pool + extra.map(remember)
     }
 

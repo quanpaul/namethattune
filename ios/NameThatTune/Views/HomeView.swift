@@ -23,14 +23,17 @@ struct HomeView: View {
                         Button("Choose it ourselves") { m.setup.random = false; m.setup.genres = []; m.setup.eras = []; m.setup.builtInGenres = [] }.font(.headline).frame(minHeight: 44)
                     } else if m.setup.appleMusic {
                         chips("Era", AppleMusic.eras.map(\.name), $m.setup.eras, any: false)
-                        chips("Genre", AppleMusic.genres, $m.setup.genres)
+                        chips("Genre", GenreChoice.all.map(\.name), $m.setup.genres)
                         Text("Or name a theme").font(.headline)
                         field("Songs a pirate would hum", $m.setup.theme)
                         Text(SongPicker.isAvailable ? "Your iPhone's AI picks songs to fit. A theme replaces the choices above." : "An artist, a mood, a movie. A theme replaces the choices above.")
                             .font(.subheadline).foregroundStyle(Color.soft)
                     } else {
-                        chips("Genre", BuiltInTunes.genres, $m.setup.builtInGenres)
-                        Text("59 classic melodies. No subscription needed.").font(.subheadline).foregroundStyle(Color.soft)
+                        if m.setup.random {
+                            Text("This roll: \(m.mixName) melodies").font(.headline)
+                            Button("Use all 59 instead") { m.setup.random = false; m.setup.builtInGenres = [] }.font(.headline).frame(minHeight: 44)
+                        }
+                        Text("59 old melodies, no subscription needed. Genres and eras come with Apple Music.").font(.subheadline).foregroundStyle(Color.soft)
                     }
                 }
                 Card {
@@ -71,7 +74,7 @@ struct HomeView: View {
             Flow {
                 if any { Button("Any") { m.setup.random = false; on.wrappedValue = [] }.buttonStyle(Chip(on: on.wrappedValue.isEmpty)) }
                 ForEach(all, id: \.self) { x in
-                    Button(x) { m.setup.random = false; on.wrappedValue.formSymmetricDifference([x]) }.buttonStyle(Chip(on: on.wrappedValue.contains(x)))
+                    Button(x) { m.setup.random = false; on.wrappedValue = GenreChoice.toggle(x, in: on.wrappedValue) }.buttonStyle(Chip(on: on.wrappedValue.contains(x)))
                         .accessibilityAddTraits(on.wrappedValue.contains(x) ? .isSelected : [])
                 }
             }

@@ -75,6 +75,20 @@ final class RulesTests: XCTestCase {
         XCTAssertTrue(Matching.accepts("satisfaction", for: Tune(id: "1", title: "(I Can't Get No) Satisfaction"), among: []))
         XCTAssertTrue(Matching.accepts("bohemian rapsody", for: Tune(id: "1", title: "Bohemian Rhapsody"), among: []))
     }
+    func testGenreChoices() {
+        let girls = "Girl Singers Only (All Genres)", boys = "Boy Singers Only (All Genres)"
+        XCTAssertEqual(GenreChoice.toggle("Metal", in: ["Rock"]), ["Rock", "Metal"])
+        XCTAssertEqual(GenreChoice.toggle("Rock", in: ["Rock"]), [])
+        XCTAssertEqual(GenreChoice.toggle(girls, in: ["Rock", "Metal"]), [girls])
+        XCTAssertEqual(GenreChoice.toggle(boys, in: [girls]), [boys])
+        XCTAssertEqual(GenreChoice.toggle("Rap", in: [girls]), ["Rap"])
+        XCTAssertEqual(GenreChoice.toggle("80s", in: ["70s"]), ["70s", "80s"])
+        for list in [Singer.girls, Singer.boys] {
+            XCTAssertEqual(Set(list.map(\.name)).count, list.count)
+            for era in stride(from: 1970, through: 2020, by: 10) { XCTAssertGreaterThanOrEqual(list.filter { $0.from <= era && era <= $0.to }.count, 9, "\(era)") }
+        }
+        XCTAssertTrue(Set(Singer.girls.map(\.name)).isDisjoint(with: Singer.boys.map(\.name)))
+    }
     func testChoices() {
         for t in library {
             let c = Matching.choices(for: t, from: library, count: 6)

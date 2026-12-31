@@ -21,7 +21,7 @@ final class GameModel {
     struct Outcome { let player: Int; var right: Bool; var points: Int; let seconds: Double; let picked: String?; let typed: String? }
     struct Upcoming { let tune: Tune, choices: [Tune] }
 
-    var setup = Setup() { didSet { if !testing, let d = try? JSONEncoder().encode(setup) { UserDefaults.standard.set(d, forKey: "setup-2") } } }
+    var setup = Setup() { didSet { if !testing, let d = try? JSONEncoder().encode(setup) { UserDefaults.standard.set(d, forKey: "setup-3") } } }
     private(set) var screen = Screen.home
     private(set) var game = Game(names: ["", ""], clip: 2, perRound: 3, freeBall: true)
     private(set) var match: Match?
@@ -51,7 +51,7 @@ final class GameModel {
     init() {
         if testing {
             setup = Setup(names: ["Mia", "Theo", "Wilhelmina"], appleMusic: false, clip: 1.5, perRound: 1)
-        } else if let d = UserDefaults.standard.data(forKey: "setup-2"), let s = try? JSONDecoder().decode(Setup.self, from: d) {
+        } else if let d = UserDefaults.standard.data(forKey: "setup-3"), let s = try? JSONDecoder().decode(Setup.self, from: d) {
             setup = s
         }
     }
@@ -73,8 +73,8 @@ final class GameModel {
     func roll() {
         setup.random = true; setup.theme = ""
         if setup.appleMusic {
-            setup.genres = Set(AppleMusic.genres.shuffled().prefix(1)); setup.eras = Set(AppleMusic.eras.map(\.name).shuffled().prefix(1))
-        } else { setup.builtInGenres = Set(BuiltInTunes.genres.shuffled().prefix(1)) }
+            setup.genres = Set(GenreChoice.all.map(\.name).shuffled().prefix(1)); setup.eras = Set(AppleMusic.eras.map(\.name).shuffled().prefix(1))
+        } else { setup.builtInGenres = Set(BuiltInTunes.groups.shuffled().prefix(1)) }
     }
     var secretMix: Bool { setup.random && setup.hidePicks }
     var mixName: String { (setup.appleMusic ? Array(setup.eras) + Array(setup.genres) : Array(setup.builtInGenres)).joined(separator: " ") }

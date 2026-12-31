@@ -4,18 +4,18 @@
 // bar = beats per bar, bpm = tempo, tr = transpose in semitones, tone = instrument.
 const SONGS = [
  // Nursery
- ["twinkle","Twinkle, Twinkle, Little Star","Nursery",1761,4,1,108,0,"bell","C C G G|A A G2|F F E E|D D C2|G G F F|E E D2|G G F F|E E D2"],
- ["mary","Mary Had a Little Lamb","Nursery",1830,4,1,132,2,"pluck","E D C D|E E E2|D D D2|E G G2|E D C D|E E E E|D D E D|C4"],
- ["london","London Bridge Is Falling Down","Nursery",1744,4,.5,126,0,"pluck","G3 A G2 F2|E2 F2 G4|D2 E2 F4|E2 F2 G4|G3 A G2 F2|E2 F2 G4|D4 G4|E2 C6"],
- ["row","Row, Row, Row Your Boat","Nursery",1852,3,.5,168,0,"organ","C3 C3|C2 D E3|E2 D E2 F|G6|c c c G G G|E E E C C C|G2 F E2 D|C6"],
- ["jacques","Frère Jacques","Nursery",1780,4,.5,120,5,"bell","C2 D2 E2 C2|C2 D2 E2 C2|E2 F2 G4|E2 F2 G4|G A G F E2 C2|G A G F E2 C2|C2 G,2 C4|C2 G,2 C4"],
- ["macdonald","Old MacDonald Had a Farm","Nursery",1917,4,1,138,5,"pluck","C C C G,|A, A, G,2|E E D D|C3 G,|C C C G,|A, A, G,2|E E D D|C4"],
- ["thisoldman","This Old Man","Nursery",1906,4,.5,132,0,"pluck","G2 E2 G4|G2 E2 G4|A2 G2 F2 E2|D2 E2 F4|E F G2 C2 C C|C D E F G4|G2 D2 D2 F2|E2 D2 C4"],
- ["weasel","Pop Goes the Weasel","Nursery",1853,3,.5,184,5,"bell","C2 C D2 D|E G E C3|C2 C D2 D|E3 C3|C2 C D2 D|E G E C3|A3 D2 F|E3 C3"],
- ["spider","Itsy Bitsy Spider","Nursery",1910,3,.5,176,5,"pluck","G,|C2 C C2 D|E3 E2 E|D2 C D2 E|C3 E3|E3 E2 F|G6|F2 E F2 G|E6"],
+ ["twinkle","Twinkle, Twinkle, Little Star","Kids",1761,4,1,108,0,"bell","C C G G|A A G2|F F E E|D D C2|G G F F|E E D2|G G F F|E E D2"],
+ ["mary","Mary Had a Little Lamb","Kids",1830,4,1,132,2,"pluck","E D C D|E E E2|D D D2|E G G2|E D C D|E E E E|D D E D|C4"],
+ ["london","London Bridge Is Falling Down","Kids",1744,4,.5,126,0,"pluck","G3 A G2 F2|E2 F2 G4|D2 E2 F4|E2 F2 G4|G3 A G2 F2|E2 F2 G4|D4 G4|E2 C6"],
+ ["row","Row, Row, Row Your Boat","Kids",1852,3,.5,168,0,"organ","C3 C3|C2 D E3|E2 D E2 F|G6|c c c G G G|E E E C C C|G2 F E2 D|C6"],
+ ["jacques","Frère Jacques","Kids",1780,4,.5,120,5,"bell","C2 D2 E2 C2|C2 D2 E2 C2|E2 F2 G4|E2 F2 G4|G A G F E2 C2|G A G F E2 C2|C2 G,2 C4|C2 G,2 C4"],
+ ["macdonald","Old MacDonald Had a Farm","Kids",1917,4,1,138,5,"pluck","C C C G,|A, A, G,2|E E D D|C3 G,|C C C G,|A, A, G,2|E E D D|C4"],
+ ["thisoldman","This Old Man","Kids",1906,4,.5,132,0,"pluck","G2 E2 G4|G2 E2 G4|A2 G2 F2 E2|D2 E2 F4|E F G2 C2 C C|C D E F G4|G2 D2 D2 F2|E2 D2 C4"],
+ ["weasel","Pop Goes the Weasel","Kids",1853,3,.5,184,5,"bell","C2 C D2 D|E G E C3|C2 C D2 D|E3 C3|C2 C D2 D|E G E C3|A3 D2 F|E3 C3"],
+ ["spider","Itsy Bitsy Spider","Kids",1910,3,.5,176,5,"pluck","G,|C2 C C2 D|E3 E2 E|D2 C D2 E|C3 E3|E3 E2 F|G6|F2 E F2 G|E6"],
  ["lullaby","Brahms' Lullaby","Classical",1868,3,1,84,0,"bell","E.5 E.5|G2 E.5 E.5|G2 E.5 G.5|c B A|A G D.5 E.5|F D D.5 E.5|F2 D.5 F.5|B.5 A.5 G B|c3"],
  // Folk
- ["yankee","Yankee Doodle","Patriotic",1755,4,.5,152,7,"flute","C2 C2 D2 E2|C2 E2 D2 G,2|C2 C2 D2 E2|C4 B,2 G,2|C2 C2 D2 E2|F2 E2 D2 C2|B,2 G,2 A,2 B,2|C4 C4"],
+ ["yankee","Yankee Doodle","Anthems",1755,4,.5,152,7,"flute","C2 C2 D2 E2|C2 E2 D2 G,2|C2 C2 D2 E2|C4 B,2 G,2|C2 C2 D2 E2|F2 E2 D2 C2|B,2 G,2 A,2 B,2|C4 C4"],
  ["susanna","Oh! Susanna","Folk",1848,4,.5,152,5,"pluck","C D|E2 G2 G3 A|G2 E2 C3 D|E2 E2 D2 C2|D6 C D|E2 G2 G3 A|G2 E2 C3 D|E2 E2 D2 D2|C8"],
  ["camptown","Camptown Races","Folk",1850,4,.5,160,0,"pluck","G2 G2 E2 G2|A2 G2 E4|E2 D6|E2 D6|G2 G2 E2 G2|A2 G2 E4|D4 E2 D2|C8"],
  ["swanee","Swanee River","Folk",1851,4,.5,96,0,"organ","E4 D C E D|C2 c2 A c3|G4 E2 C2|D8|E4 D C E D|C2 c2 A c3|G2 E C D2 D2|C8"],
@@ -30,11 +30,11 @@ const SONGS = [
  ["mountain","She'll Be Coming 'Round the Mountain","Folk",1899,4,1,176,5,"pluck","G, A,|C C C C|A, G, E, G,|C4|z2 C D|E E E E|G E D C|D4"],
  ["auralee","Aura Lee","Folk",1861,4,1,92,5,"flute","G, C B, C|D A, D2|C B, A, B,|C4|G, C B, C|D A, D2|C B, A, B,|C4"],
  // Patriotic
- ["banner","The Star-Spangled Banner","Patriotic",1814,3,1,100,-2,"brass","G.5 E.5|C E G|c2 e.75 d.25|c E ^F|G2 G.5 G.5|e1.5 d.5 c|B2 A.5 B.5|c c G|E C2"],
- ["mycountry","My Country, 'Tis of Thee","Patriotic",1831,3,1,96,5,"brass","C C D|B,1.5 C.5 D|E E F|E1.5 D.5 C|D C B,|C3|G G G|G1.5 F.5 E|F F F|F1.5 E.5 D"],
- ["beautiful","America the Beautiful","Patriotic",1895,4,1,92,-2,"organ","G|G1.5 E.5 E G|G1.5 D.5 D E|F G A B|G3 G|G1.5 E.5 E G|G1.5 D.5 D d|^c d e A|d4"],
- ["battle","Battle Hymn of the Republic","Patriotic",1862,4,.5,112,-2,"brass","G3 F E3 G|c3 d e2 c2|A3 B c3 B|c2 A2 G4|G3 F E3 G|c3 d e2 c2"],
- ["dawnmarch","When Johnny Comes Marching Home","Patriotic",1863,3,.5,184,0,"flute","E|A2 A A2 B|c2 B c3|A2 A A2 B|c2 A c3|c2 c c2 d|e2 d e3","m"],
+ ["banner","The Star-Spangled Banner","Anthems",1814,3,1,100,-2,"brass","G.5 E.5|C E G|c2 e.75 d.25|c E ^F|G2 G.5 G.5|e1.5 d.5 c|B2 A.5 B.5|c c G|E C2"],
+ ["mycountry","My Country, 'Tis of Thee","Anthems",1831,3,1,96,5,"brass","C C D|B,1.5 C.5 D|E E F|E1.5 D.5 C|D C B,|C3|G G G|G1.5 F.5 E|F F F|F1.5 E.5 D"],
+ ["beautiful","America the Beautiful","Anthems",1895,4,1,92,-2,"organ","G|G1.5 E.5 E G|G1.5 D.5 D E|F G A B|G3 G|G1.5 E.5 E G|G1.5 D.5 D d|^c d e A|d4"],
+ ["battle","Battle Hymn of the Republic","Anthems",1862,4,.5,112,-2,"brass","G3 F E3 G|c3 d e2 c2|A3 B c3 B|c2 A2 G4|G3 F E3 G|c3 d e2 c2"],
+ ["dawnmarch","When Johnny Comes Marching Home","Anthems",1863,3,.5,184,0,"flute","E|A2 A A2 B|c2 B c3|A2 A A2 B|c2 A c3|c2 c c2 d|e2 d e3","m"],
  // Holiday
  ["jingle","Jingle Bells","Holiday",1857,4,.5,192,0,"bell","E2 E2 E4|E2 E2 E4|E2 G2 C3 D|E8|F2 F2 F3 F|F2 E2 E2 E E|E2 D2 D2 E2|D4 G4"],
  ["halls","Deck the Halls","Holiday",1862,4,.5,144,5,"bell","G3 F E2 D2|C2 D2 E2 C2|D E F D E3 D|C2 B,2 C4|G3 F E2 D2|C2 D2 E2 C2|D E F D E3 D|C2 B,2 C4|D3 E F2 D2|E3 F G2 D2|E ^F G2 A B c2|B2 A2 G4"],
@@ -78,6 +78,8 @@ const AKA={twinkle:["Alphabet Song","ABCs","Baa Baa Black Sheep"],jacques:["Are 
  jolly:["The Bear Went Over the Mountain"],daisy:["Daisy Daisy"],swan:["Swan Lake Theme"],grace:["Amazing Grace How Sweet the Sound"],macdonald:["Old McDonald","E I E I O"],mountain:["She'll Be Coming Round the Mountain When She Comes"]};
 SONGS.forEach(s=>s.aka=AKA[s.id]);
 
+// The real choices. They need real songs, so this version only shows them.
+const GENRES_REAL = ["Country","Rap","Hip-Hop","EDM","Dance","Party","Alternative","Rock","Metal","Hard Metal","Girl Singers Only (All Genres)","Boy Singers Only (All Genres)"];
 const ERAS = ["70s","80s","90s","00s","10s","20s","Current"]; // used once real songs are in
 
 function parseSong(s){
