@@ -44,18 +44,16 @@ final class GameModel {
     var problem: String?
 
     let testing = ProcessInfo.processInfo.arguments.contains("-uitest")
-    private let builtIn = BuiltInTunes()
-    private let apple = AppleMusic()
-    private let mine = MyMusic()
-    private lazy var both = MixedMusic(hits: apple, mine: mine)
-    private var source: MusicSource
+    private let builtIn: BuiltInTunes, apple: AppleMusic, mine: MyMusic, both: MixedMusic
+    @ObservationIgnored private var source: MusicSource
     private var pool: [Tune] = []
     private var used: Set<String> = []
     private var upcoming: Task<Upcoming, Error>?
     private var flow: Task<Void, Never>?
 
     init() {
-        source = builtIn
+        let tunes = BuiltInTunes(), hits = AppleMusic(), own = MyMusic()
+        builtIn = tunes; apple = hits; mine = own; both = MixedMusic(hits: hits, mine: own); source = tunes
         if testing {
             setup = Setup(names: ["Mia", "Theo", "Wilhelmina"], source: .builtIn, clip: 1.5, perRound: 1)
         } else if let d = UserDefaults.standard.data(forKey: "setup-4"), let s = try? JSONDecoder().decode(Setup.self, from: d) {
