@@ -2,7 +2,7 @@ import Foundation
 
 struct SongMix: Equatable {
     var genres: Set<String> = []
-    var decades: Set<String> = []
+    var eras: Set<String> = []
     /// Free text such as an artist, a mood or "songs a pirate would hum".
     var theme = ""
 }

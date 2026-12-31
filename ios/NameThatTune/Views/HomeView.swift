@@ -13,7 +13,7 @@ struct HomeView: View {
                 Card(title: "Songs") {
                     Picker("Songs", selection: $m.setup.appleMusic) { Text("Apple Music").tag(true); Text("Built-in tunes").tag(false) }.pickerStyle(.segmented)
                     if m.setup.appleMusic {
-                        chips("Decade", AppleMusic.decades, $m.setup.decades)
+                        chips("Era", AppleMusic.eras.map(\.name), $m.setup.eras, any: false)
                         chips("Genre", AppleMusic.genres, $m.setup.genres)
                         Text("Or name a theme").font(.headline)
                         field("Songs a pirate would hum", $m.setup.theme)
@@ -21,7 +21,6 @@ struct HomeView: View {
                             .font(.subheadline).foregroundStyle(Color.soft)
                     } else {
                         chips("Genre", BuiltInTunes.genres, $m.setup.builtInGenres)
-                        chips("Era", BuiltInTunes.eras.map(\.name), $m.setup.eras)
                         Text("59 classic melodies. No subscription needed.").font(.subheadline).foregroundStyle(Color.soft)
                     }
                 }
@@ -57,11 +56,11 @@ struct HomeView: View {
             .accessibilityLabel(hint)
     }
     private func row(_ a: String, _ b: String) -> some View { HStack { Text(a); Spacer(); Text(b).bold().monospacedDigit() } }
-    private func chips(_ title: String, _ all: [String], _ on: Binding<Set<String>>) -> some View {
+    private func chips(_ title: String, _ all: [String], _ on: Binding<Set<String>>, any: Bool = true) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(title).font(.headline)
             Flow {
-                Button("Any") { on.wrappedValue = [] }.buttonStyle(Chip(on: on.wrappedValue.isEmpty))
+                if any { Button("Any") { on.wrappedValue = [] }.buttonStyle(Chip(on: on.wrappedValue.isEmpty)) }
                 ForEach(all, id: \.self) { x in
                     Button(x) { on.wrappedValue.formSymmetricDifference([x]) }.buttonStyle(Chip(on: on.wrappedValue.contains(x)))
                         .accessibilityAddTraits(on.wrappedValue.contains(x) ? .isSelected : [])

@@ -78,7 +78,7 @@ const AKA={twinkle:["Alphabet Song","ABCs","Baa Baa Black Sheep"],jacques:["Are 
  jolly:["The Bear Went Over the Mountain"],daisy:["Daisy Daisy"],swan:["Swan Lake Theme"],grace:["Amazing Grace How Sweet the Sound"],macdonald:["Old McDonald","E I E I O"],mountain:["She'll Be Coming Round the Mountain When She Comes"]};
 SONGS.forEach(s=>s.aka=AKA[s.id]);
 
-const ERAS = [["Before 1800",0,1799],["1800 to 1849",1800,1849],["1850 to 1899",1850,1899],["1900 on",1900,9999]];
+const ERAS = ["70s","80s","90s","00s","10s","20s","Current"]; // used once real songs are in
 
 function parseSong(s){
   const semi={C:0,D:2,E:4,F:5,G:7,A:9,B:11}, notes=[], bars=[];

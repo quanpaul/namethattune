@@ -4,8 +4,8 @@ import Observation
 struct Setup: Codable, Equatable {
     var names = ["", ""]
     var appleMusic = true
-    var genres: Set<String> = [], decades: Set<String> = []
-    var builtInGenres: Set<String> = [], eras: Set<String> = []
+    var genres: Set<String> = [], eras: Set<String> = []
+    var builtInGenres: Set<String> = []
     var theme = ""
     var clip = 2.0
     var perRound = 3
@@ -70,7 +70,7 @@ final class GameModel {
         let s = setup
         flow = Task {
             do {
-                let mix = s.appleMusic ? SongMix(genres: s.genres, decades: s.decades, theme: s.theme) : SongMix(genres: s.builtInGenres, decades: s.eras)
+                let mix = s.appleMusic ? SongMix(genres: s.genres, eras: s.eras, theme: s.theme) : SongMix(genres: s.builtInGenres)
                 pool = try await source.songs(for: mix)
                 guard !Task.isCancelled else { return }
                 used = []

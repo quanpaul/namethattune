@@ -13,7 +13,6 @@ final class BuiltInTunes: MusicSource {
     }
 
     static let genres = ["Nursery", "Classical", "Patriotic", "Folk", "Holiday", "Party"]
-    static let eras: [(name: String, years: ClosedRange<Int>)] = [("Before 1800", 0...1799), ("1800 to 1849", 1800...1849), ("1850 to 1899", 1850...1899), ("1900 on", 1900...9999)]
 
     let tunes: [Tune]
     private let scores: [String: Score]
@@ -34,12 +33,7 @@ final class BuiltInTunes: MusicSource {
     }
 
     func songs(for mix: SongMix) async throws -> [Tune] {
-        let eras = Self.eras.filter { mix.decades.contains($0.name) }
-        let found = tunes.filter { t in
-            (mix.genres.isEmpty || mix.genres.contains(t.genre)) && (eras.isEmpty || eras.contains { $0.years.contains(t.year ?? 0) })
-        }
-        guard found.count >= 4 else { throw MusicError("Only \(found.count) built-in tunes fit that mix. Add a genre or an era.") }
-        return found
+        tunes.filter { mix.genres.isEmpty || mix.genres.contains($0.genre) }
     }
     func lookalikes(for tune: Tune, in pool: [Tune]) async -> [Tune] { tunes }
     func prepare(_ tune: Tune) async throws {}

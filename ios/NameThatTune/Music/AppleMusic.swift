@@ -5,7 +5,8 @@ import MusicKit
 @MainActor
 final class AppleMusic: MusicSource {
     static let genres = ["Pop", "Hip-Hop", "R&B", "Rock", "Country", "Dance", "Latin", "Alternative", "Metal", "Soul", "K-Pop", "Christmas", "Disney"]
-    static let decades = ["60s", "70s", "80s", "90s", "2000s", "2010s", "2020s"]
+    /// What players see, what to search for, and the first year it covers. "Current" is the charts right now.
+    static let eras: [(name: String, search: String, from: Int)] = [("70s", "70s", 1970), ("80s", "80s", 1980), ("90s", "90s", 1990), ("00s", "2000s", 2000), ("10s", "2010s", 2010), ("20s", "2020s", 2020), ("Current", "", 0)]
 
     private let player = ApplicationMusicPlayer.shared
     private var catalog: [String: Song] = [:]
@@ -44,18 +45,32 @@ final class AppleMusic: MusicSource {
             if out.count < 25 { out += try await fromPlaylists(theme, playlists: 3) + search(theme, limit: 25) }
             return out
         }
-        let decades = mix.decades.isEmpty ? [""] : Array(mix.decades), genres = mix.genres.isEmpty ? [""] : Array(mix.genres)
+        let eras = Self.eras.filter { mix.eras.contains($0.name) }
+        let decades = eras.isEmpty ? [""] : eras.map(\.search), genres = mix.genres.isEmpty ? [""] : Array(mix.genres)
         let combos = decades.flatMap { d in genres.map { g in (d, g) } }.shuffled().prefix(8)
         var out: [Song] = []
         for (decade, genre) in combos {
+            if decade.isEmpty, !eras.isEmpty { out += try await current(genre); continue }
             let term = decade.isEmpty && genre.isEmpty ? "Hits Essentials" : [decade, genre, genre.isEmpty ? "Hits Essentials" : "Essentials"].filter { !$0.isEmpty }.joined(separator: " ")
             out += try await fromPlaylists(term, playlists: combos.count == 1 ? 4 : 2)
         }
-        guard !mix.decades.isEmpty else { return out }
+        guard !eras.isEmpty else { return out }
         // Keep to the chosen decades when the dates allow. Remasters carry late dates, so never empty the set over it.
-        let starts = mix.decades.compactMap { d in Int(d.dropLast()).map { $0 < 100 ? 1900 + $0 : $0 } }
-        let dated = out.filter { s in year(s).map { y in starts.contains { ($0..<$0 + 10).contains(y) } } ?? true }
+        let thisYear = Calendar(identifier: .gregorian).component(.year, from: Date())
+        let dated = out.filter { s in
+            guard let y = year(s) else { return true }
+            return eras.contains { $0.from == 0 ? y >= thisYear - 1 : ($0.from..<$0.from + 10).contains(y) }
+        }
         return dated.count >= 20 ? dated : out
+    }
+
+    /// The most played songs right now, topped up from "today's hits" playlists when a genre is chosen.
+    private func current(_ genre: String) async throws -> [Song] {
+        var request = MusicCatalogChartsRequest(kinds: [.mostPlayed], types: [Song.self])
+        request.limit = 50
+        let charts = try await request.response().songCharts.flatMap { Array($0.items) }
+        if genre.isEmpty { return charts }
+        return charts.filter { $0.genreNames.contains { $0.localizedCaseInsensitiveContains(genre) } } + (try await fromPlaylists("Today's \(genre) hits", playlists: 2))
     }
 
     private func fromPlaylists(_ term: String, playlists count: Int) async throws -> [Song] {
