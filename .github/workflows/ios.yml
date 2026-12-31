@@ -12,34 +12,50 @@ concurrency:
   cancel-in-progress: true
 jobs:
   test:
-    runs-on: macos-26-intel
-    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      FLAGS: -project NameThatTune.xcodeproj -scheme NameThatTune -derivedDataPath build/dd -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO
+    defaults:
+      run:
+        working-directory: ios
     steps:
       - uses: actions/checkout@v5
       - name: Get XcodeGen
         run: |
           curl -fsSL -o "$RUNNER_TEMP/x.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.45.4/xcodegen.zip
-          unzip -q "$RUNNER_TEMP/x.zip" -d "$RUNNER_TEMP" && echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
-      - run: xcodegen
-        working-directory: ios
-      - name: Build and test
-        working-directory: ios
+          unzip -q "$RUNNER_TEMP/x.zip" -d "$RUNNER_TEMP" && "$RUNNER_TEMP/xcodegen/bin/xcodegen"
+      - name: Choose Xcode and a simulator
+        run: |
+          x=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); echo "DEVELOPER_DIR=$x/Contents/Developer" >> "$GITHUB_ENV"; export DEVELOPER_DIR="$x/Contents/Developer"
+          xcodebuild -version
+          id=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']; r=sorted((k for k in d if 'iOS' in k and d[k]), key=lambda k:[int(n) for n in k.split('iOS-')[1].split('-')])[-1]
+          p=[x for x in d[r] if x['name'].startswith('iPhone')]; c=([x for x in p if x['name']=='iPhone 17'] or p)[0]
+          print(r, c['name'], file=sys.stderr); print(c['udid'])")
+          echo "SIM=$id" >> "$GITHUB_ENV"; xcrun simctl boot "$id"
+      - name: Build
         run: |
           set -o pipefail
-          xcodebuild test -project NameThatTune.xcodeproj -scheme NameThatTune -destination 'platform=iOS Simulator,name=iPhone 17' \
-            -resultBundlePath build/result.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log | grep -E "error:|warning: unre|Test Case|\*\* " || {
-            grep -E "error:" build.log | sort -u | head -8 | sed -E 's/^/::error::/'; exit 1; }
-      - name: Collect screenshots
-        if: always()
-        working-directory: ios
-        run: xcrun xcresulttool export attachments --path build/result.xcresult --output-path build/shots || true
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: {name: screenshots, path: ios/build/shots, if-no-files-found: ignore}
+          xcodebuild build-for-testing $FLAGS -destination "id=$SIM" > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -9 | sed -E 's/^/::error::/'; tail -20 build.log; exit 1; }
+      - name: Rule tests
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building $FLAGS -destination "id=$SIM" -only-testing:Tests 2>&1 | grep --line-buffered -E "error:|Test Case.*(passed|failed)|\*\* "
+      - name: Play a whole game
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building $FLAGS -destination "id=$SIM" -only-testing:UITests -resultBundlePath build/result.xcresult 2>&1 | grep --line-buffered -E "error:|Test Case|    t = |\*\* "
       - name: Print screenshots
         if: always()
-        working-directory: ios/build
         run: |
+          [ -d build/result.xcresult ] || exit 0
+          xcrun xcresulttool export attachments --path build/result.xcresult --output-path build/shots; cd build
           python3 - <<'P'
           import json, os, subprocess, base64
           if os.path.exists('shots/manifest.json'):

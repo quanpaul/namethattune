@@ -89,6 +89,26 @@ final class RulesTests: XCTestCase {
         }
         XCTAssertTrue(Set(Singer.girls.map(\.name)).isDisjoint(with: Singer.boys.map(\.name)))
     }
+    func testHitList() {
+        let hits = HitList.shared
+        for g in GenreChoice.all.map(\.name) {
+            for e in AppleMusic.eras.map(\.name) { XCTAssertGreaterThanOrEqual(hits.songs[g]?[e]?.count ?? 0, 5, "\(g) \(e)") }
+        }
+        let dealt = hits.deal(SongMix(genres: ["Country", "Rock"], eras: ["80s"]), count: 40)
+        XCTAssertEqual(dealt.count, 40)
+        XCTAssertEqual(Set(dealt.map { HitList.key($0.title, $0.artist) }).count, 40)
+        XCTAssertTrue(dealt.allSatisfy { (1980..<1990).contains($0.year ?? 1985) })
+        XCTAssertGreaterThan(hits.deal(SongMix(), count: 48).count, 47)
+    }
+    func testOwnLibraryFits() {
+        func fits(_ t: Tune, _ g: Set<String>, _ e: Set<String>) -> Bool { MyMusic.fits(t, SongMix(genres: g, eras: e)) }
+        // A remaster date shouldn't move a song the hit list knows.
+        let queen = Tune(id: "1", title: "Another One Bites the Dust", artist: "Queen", genre: "Rock", year: 2011)
+        XCTAssertTrue(fits(queen, ["Rock"], ["80s"])); XCTAssertFalse(fits(queen, [], ["10s"])); XCTAssertFalse(fits(queen, ["Country"], []))
+        let unknown = Tune(id: "2", title: "Song Nobody Charted", artist: "Dolly Parton", genre: "Country", year: 1975)
+        XCTAssertTrue(fits(unknown, ["Country"], ["70s"])); XCTAssertTrue(fits(unknown, ["Girl Singers Only (All Genres)"], [])); XCTAssertFalse(fits(unknown, ["Boy Singers Only (All Genres)"], []))
+        XCTAssertTrue(fits(Tune(id: "3", title: "No Tags At All"), [], []))
+    }
     func testChoices() {
         for t in library {
             let c = Matching.choices(for: t, from: library, count: 6)

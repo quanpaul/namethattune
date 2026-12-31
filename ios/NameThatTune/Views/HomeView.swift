@@ -11,7 +11,7 @@ struct HomeView: View {
                 Text("One phone, two to eight friends. Hear a sliver of a song, name it fast, and trust nobody.").foregroundStyle(Color.soft)
                 players
                 Card(title: "Songs") {
-                    Picker("Songs", selection: Binding(get: { m.setup.appleMusic }, set: { m.setup.appleMusic = $0; if m.setup.random { m.roll() } })) { Text("Apple Music").tag(true); Text("Built-in tunes").tag(false) }.pickerStyle(.segmented)
+                    Picker("Songs", selection: Binding(get: { m.setup.source }, set: { m.setup.source = $0; if m.setup.random { m.roll() } })) { ForEach(SongSource.allCases, id: \.self) { Text($0.rawValue).tag($0) } }.pickerStyle(.segmented)
                     HStack {
                         Button { m.roll() } label: { Label(m.setup.random ? "Roll again" : "Random", systemImage: "dice.fill") }.buttonStyle(Chip(on: m.setup.random)).accessibilityIdentifier("random")
                         Spacer()
@@ -21,13 +21,16 @@ struct HomeView: View {
                         Text("The mix is a secret").font(.title(26))
                         Text("Random has chosen. You'll find out what it was when the game ends.").foregroundStyle(Color.soft)
                         Button("Choose it ourselves") { m.setup.random = false; m.setup.genres = []; m.setup.eras = []; m.setup.builtInGenres = [] }.font(.headline).frame(minHeight: 44)
-                    } else if m.setup.appleMusic {
+                    } else if m.setup.realSongs {
+                        if let note { Text(note).font(.subheadline).foregroundStyle(Color.soft) }
                         chips("Era", AppleMusic.eras.map(\.name), $m.setup.eras, any: false)
                         chips("Genre", GenreChoice.all.map(\.name), $m.setup.genres)
+                        if m.setup.source == .hits {
                         Text("Or name a theme").font(.headline)
                         field("Songs a pirate would hum", $m.setup.theme)
                         Text(SongPicker.isAvailable ? "Your iPhone's AI picks songs to fit. A theme replaces the choices above." : "An artist, a mood, a movie. A theme replaces the choices above.")
                             .font(.subheadline).foregroundStyle(Color.soft)
+                        }
                     } else {
                         if m.setup.random {
                             Text("This roll: \(m.mixName)").font(.headline)
@@ -48,6 +51,13 @@ struct HomeView: View {
         .safeAreaInset(edge: .bottom) { Button("Start the game") { m.start() }.buttonStyle(Chunky()).padding(.horizontal, 20).padding(.vertical, 8) }
     }
 
+    private var note: String? {
+        switch m.setup.source {
+        case .mine: "Pulls at random from the songs saved on this iPhone. Leave everything unpicked to use them all."
+        case .both: "Big hits from Apple Music, shuffled with the songs saved on this iPhone."
+        default: nil
+        }
+    }
     private var players: some View {
         @Bindable var m = m
         return Card(title: "Who's playing") {

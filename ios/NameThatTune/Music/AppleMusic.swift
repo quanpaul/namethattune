@@ -9,6 +9,8 @@ final class AppleMusic: MusicSource {
 
     private let player = ApplicationMusicPlayer.shared
     private var catalog: [String: Song] = [:]
+    /// First chart years from the hit list. Store dates are often a remaster's.
+    private var years: [String: Int] = [:]
     private var ready: String?
     /// On when only girl or boy singers were asked for, so wrong answers keep to that too.
     private var singersOnly = false
@@ -49,7 +51,39 @@ final class AppleMusic: MusicSource {
         }
         let eras = Self.eras.filter { mix.eras.contains($0.name) }
         let chosen = GenreChoice.all.filter { mix.genres.contains($0.name) }
-        if let singers = chosen.compactMap(\.singers).first { singersOnly = true; return try await sung(by: singers, eras: eras.map(\.from)) }
+        singersOnly = chosen.contains { $0.singers != nil }
+        // Songs people know come first. Playlists only fill in when too few of them turn up.
+        let known = await lookUp(HitList.shared.deal(mix, count: 48))
+        if known.count >= 20 { return known }
+        return known + (try await browse(eras: eras, chosen: chosen))
+    }
+
+    /// Finds listed hits in the store, a few at a time.
+    private func lookUp(_ hits: [HitList.Hit]) async -> [Song] {
+        var out: [Song] = []
+        for start in stride(from: 0, to: hits.count, by: 8) {
+            if Task.isCancelled { break }
+            await withTaskGroup(of: Song?.self) { group in
+                for hit in hits[start..<min(start + 8, hits.count)] { group.addTask { await self.find(hit) } }
+                for await song in group { if let song { out.append(song) } }
+            }
+        }
+        return out
+    }
+    private func find(_ hit: HitList.Hit) async -> Song? {
+        let title = Tune.cleanTitle(hit.title)
+        guard let lead = Matching.words(hit.artist).first, let songs = try? await search("\(title) \(hit.artist)", limit: 6) else { return nil }
+        let right = songs.filter { s in
+            Matching.words(s.artistName).contains(lead) && Matching.score(title, Tune(id: "", title: Tune.cleanTitle(s.title)), wholeOnly: true) > 0.8
+        }
+        let plain = right.first { !$0.title.localizedCaseInsensitiveContains("live") && !$0.title.localizedCaseInsensitiveContains("remix") }
+        guard let song = plain ?? right.first else { return nil }
+        if let y = hit.year { years[song.id.rawValue] = y }
+        return song
+    }
+
+    private func browse(eras: [(name: String, search: String, from: Int)], chosen: [GenreChoice]) async throws -> [Song] {
+        if let singers = chosen.compactMap(\.singers).first { return try await sung(by: singers, eras: eras.map(\.from)) }
         let decades = eras.isEmpty ? [""] : eras.map(\.search)
         let genres = chosen.isEmpty ? [GenreChoice(name: "")] : chosen
         let combos = decades.flatMap { d in genres.map { g in (d, g) } }.shuffled().prefix(8)
@@ -112,7 +146,7 @@ final class AppleMusic: MusicSource {
         return Array(try await request.response().songs)
     }
 
-    private func year(_ s: Song) -> Int? { s.releaseDate.map { Calendar(identifier: .gregorian).component(.year, from: $0) } }
+    private func year(_ s: Song) -> Int? { years[s.id.rawValue] ?? s.releaseDate.map { Calendar(identifier: .gregorian).component(.year, from: $0) } }
 
     private func remember(_ s: Song) -> Tune {
         catalog[s.id.rawValue] = s

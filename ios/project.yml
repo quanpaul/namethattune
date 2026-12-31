@@ -25,7 +25,7 @@ targets:
         CFBundleDisplayName: Name That Tune
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        NSAppleMusicUsageDescription: Name That Tune plays songs from Apple Music for your group to guess.
+        NSAppleMusicUsageDescription: Name That Tune plays songs from Apple Music and your own library for your group to guess.
         ITSAppUsesNonExemptEncryption: false
         LSRequiresIPhoneOS: true
         UILaunchScreen: {}
