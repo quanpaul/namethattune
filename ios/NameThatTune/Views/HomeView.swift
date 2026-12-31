@@ -116,17 +116,18 @@ struct DifficultyPicker: View {
                     .contentShape(.capsule)
                     .onTapGesture { level = d }
                     .onLongPressGesture(minimumDuration: 0.35) { UIImpactFeedbackGenerator(style: .medium).impactOccurred(); reading = d }
-                    .popover(isPresented: Binding(get: { reading == d }, set: { if !$0 { reading = nil } })) {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("\(d.rawValue): \(d.headline.lowercased())").font(.headline)
-                            Text(d.explanation).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("explanation")
-                        }
-                        .foregroundStyle(Color.ink).frame(width: 270, alignment: .leading).padding(18)
-                        .presentationCompactAdaptation(.popover).presentationBackground(Color.card)
-                    }
                     .accessibilityElement().accessibilityLabel(d.rawValue).accessibilityHint(d.explanation)
                     .accessibilityAddTraits(level == d ? [.isButton, .isSelected] : .isButton).accessibilityAction { level = d }
             }
+        }
+        // Hung on the whole row, so the bubble opens above or below the levels and never covers them.
+        .popover(item: $reading) { d in
+            VStack(alignment: .leading, spacing: 6) {
+                Text("\(d.rawValue): \(d.headline.lowercased())").font(.headline)
+                Text(d.explanation).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("explanation")
+            }
+            .foregroundStyle(Color.ink).frame(width: 270, alignment: .leading).padding(18)
+            .presentationCompactAdaptation(.popover).presentationBackground(Color.card)
         }
     }
 }

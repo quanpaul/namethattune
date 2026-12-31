@@ -1,7 +1,8 @@
 import Foundation
 
 /// Which part of the song players hear.
-enum Difficulty: String, Codable, CaseIterable, Sendable {
+enum Difficulty: String, Codable, CaseIterable, Identifiable, Sendable {
+    var id: Self { self }
     case easy = "Easy", medium = "Medium", hard = "Hard", expert = "Expert"
 
     var part: SongPart { switch self { case .easy: .chorus; case .medium: .start; case .hard: .random; case .expert: .ending } }
