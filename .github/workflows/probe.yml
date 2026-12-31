@@ -1,0 +1,7 @@
+name: probe
+on: {push: {branches: [ci-probe]}}
+jobs:
+  p:
+    strategy: {fail-fast: false, matrix: {os: [ubuntu-latest, macos-15, macos-14]}}
+    runs-on: ${{ matrix.os }}
+    steps: [{run: uname -a}]
