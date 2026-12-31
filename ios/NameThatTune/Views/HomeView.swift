@@ -1,0 +1,83 @@
+import SwiftUI
+
+struct HomeView: View {
+    @Environment(GameModel.self) private var m
+    var body: some View {
+        @Bindable var m = m
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Record { Circle().fill(Color.ink).frame(width: 12) }.frame(width: 230).frame(maxWidth: .infinity)
+                Text("Name That Tune").font(.title(52)).lineSpacing(-6)
+                Text("One phone, two to eight friends. Hear a sliver of a song, name it fast, and trust nobody.").foregroundStyle(Color.soft)
+                players
+                Card(title: "Songs") {
+                    Picker("Songs", selection: $m.setup.appleMusic) { Text("Apple Music").tag(true); Text("Built-in tunes").tag(false) }.pickerStyle(.segmented)
+                    if m.setup.appleMusic {
+                        chips("Decade", AppleMusic.decades, $m.setup.decades)
+                        chips("Genre", AppleMusic.genres, $m.setup.genres)
+                        Text("Or name a theme").font(.headline)
+                        field("Songs a pirate would hum", $m.setup.theme)
+                        Text(SongPicker.isAvailable ? "Your iPhone's AI picks songs to fit. A theme replaces the choices above." : "An artist, a mood, a movie. A theme replaces the choices above.")
+                            .font(.subheadline).foregroundStyle(Color.soft)
+                    } else {
+                        chips("Genre", BuiltInTunes.genres, $m.setup.builtInGenres)
+                        chips("Era", BuiltInTunes.eras.map(\.name), $m.setup.eras)
+                        Text("59 classic melodies. No subscription needed.").font(.subheadline).foregroundStyle(Color.soft)
+                    }
+                }
+                Card {
+                    Stepper(value: $m.setup.clip, in: 0.5...6, step: 0.5) { row("Clip length", m.setup.clip.clipText) }
+                    Stepper(value: $m.setup.perRound, in: 1...6) { row("Songs each per round", "\(m.setup.perRound)") }
+                    Toggle("Free-ball", isOn: $m.setup.freeBall)
+                }
+            }
+            .padding(20)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .bottom) { Button("Start the game") { m.start() }.buttonStyle(Chunky()).padding(.horizontal, 20).padding(.vertical, 8) }
+    }
+
+    private var players: some View {
+        @Bindable var m = m
+        return Card(title: "Who's playing") {
+            ForEach(m.setup.names.indices, id: \.self) { i in
+                HStack {
+                    field("Player \(i + 1)", Binding(get: { i < m.setup.names.count ? m.setup.names[i] : "" }, set: { if i < m.setup.names.count { m.setup.names[i] = String($0.prefix(14)) } }))
+                    if m.setup.names.count > 2 {
+                        Button { m.setup.names.remove(at: i) } label: { Image(systemName: "xmark").frame(width: 44, height: 44) }.accessibilityLabel("Remove player \(i + 1)")
+                    }
+                }
+            }
+            if m.setup.names.count < 8 { Button("Add a player") { m.setup.names.append("") }.font(.headline).frame(minHeight: 44) }
+        }
+    }
+    private func field(_ hint: String, _ text: Binding<String>) -> some View {
+        TextField("", text: text, prompt: Text(hint).foregroundStyle(Color(hex: 0x94657A))).autocorrectionDisabled()
+            .padding(.horizontal, 13).frame(minHeight: 48).background(.white, in: .rect(cornerRadius: 12)).overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.line, lineWidth: 2))
+            .accessibilityLabel(hint)
+    }
+    private func row(_ a: String, _ b: String) -> some View { HStack { Text(a); Spacer(); Text(b).bold().monospacedDigit() } }
+    private func chips(_ title: String, _ all: [String], _ on: Binding<Set<String>>) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title).font(.headline)
+            Flow {
+                Button("Any") { on.wrappedValue = [] }.buttonStyle(Chip(on: on.wrappedValue.isEmpty))
+                ForEach(all, id: \.self) { x in
+                    Button(x) { on.wrappedValue.formSymmetricDifference([x]) }.buttonStyle(Chip(on: on.wrappedValue.contains(x)))
+                        .accessibilityAddTraits(on.wrappedValue.contains(x) ? .isSelected : [])
+                }
+            }
+        }
+    }
+}
+
+struct LoadingView: View {
+    @Environment(GameModel.self) private var m
+    var body: some View {
+        VStack(spacing: 24) {
+            Record { EmptyView() }.frame(width: 220)
+            Text("Digging through the crates").font(.title(30)).multilineTextAlignment(.center)
+            Button("Cancel") { m.home() }.frame(minHeight: 44)
+        }.padding(20)
+    }
+}

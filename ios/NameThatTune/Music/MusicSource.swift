@@ -1,0 +1,27 @@
+import Foundation
+
+struct SongMix: Equatable {
+    var genres: Set<String> = []
+    var decades: Set<String> = []
+    /// Free text such as an artist, a mood or "songs a pirate would hum".
+    var theme = ""
+}
+
+struct MusicError: LocalizedError {
+    let errorDescription: String?
+    init(_ text: String) { errorDescription = text }
+}
+
+/// Where songs come from. Apple Music and the built-in tunes both fit behind this.
+@MainActor
+protocol MusicSource: AnyObject {
+    /// Songs that fit the mix. Throws a message fit to show the players.
+    func songs(for mix: SongMix) async throws -> [Tune]
+    /// Extra songs that could be mistaken for this one.
+    func lookalikes(for tune: Tune, in pool: [Tune]) async -> [Tune]
+    /// Gets a song ready so it can start at once.
+    func prepare(_ tune: Tune) async throws
+    /// Returns once sound is actually coming out. A nil clip keeps playing until stop().
+    func play(_ tune: Tune, clip: Double?, fromStart: Bool) async throws
+    func stop()
+}

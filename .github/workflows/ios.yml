@@ -1,0 +1,33 @@
+name: iPhone app
+on:
+  push:
+    branches: [main, ios-app]
+    paths: [ios/**, .github/workflows/ios.yml]
+  pull_request:
+    paths: [ios/**]
+permissions:
+  contents: read
+concurrency: {group: ios-${{ github.ref }}, cancel-in-progress: true}
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: xcodegen
+        working-directory: ios
+      - name: Build and test
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild test -project NameThatTune.xcodeproj -scheme NameThatTune -destination 'platform=iOS Simulator,name=iPhone 17' \
+            -resultBundlePath build/result.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log | grep -E "error:|warning: unre|Test Case|\*\* " || {
+            grep -E "error:" build.log | sort -u | head -8 | sed -E 's/^/::error::/'; exit 1; }
+      - name: Collect screenshots
+        if: always()
+        working-directory: ios
+        run: xcrun xcresulttool export attachments --path build/result.xcresult --output-path build/shots || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: screenshots, path: ios/build/shots, if-no-files-found: ignore}
