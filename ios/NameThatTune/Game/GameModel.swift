@@ -39,10 +39,12 @@ final class GameModel {
     var problem: String?
 
     let testing = ProcessInfo.processInfo.arguments.contains("-uitest")
-    private let builtIn = BuiltInTunes(), apple = AppleMusic()
+    private let builtIn = BuiltInTunes()
+    private let apple = AppleMusic()
     private var usesApple = false
     private var source: MusicSource { usesApple ? apple : builtIn }
-    private var pool: [Tune] = [], used: Set<String> = []
+    private var pool: [Tune] = []
+    private var used: Set<String> = []
     private var upcoming: Task<Upcoming, Error>?
     private var flow: Task<Void, Never>?
 

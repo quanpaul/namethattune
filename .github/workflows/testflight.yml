@@ -9,8 +9,11 @@ jobs:
     runs-on: macos-26-intel
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
-      - run: brew install xcodegen
+      - uses: actions/checkout@v5
+      - name: Get XcodeGen
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/x.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.45.4/xcodegen.zip
+          unzip -q "$RUNNER_TEMP/x.zip" -d "$RUNNER_TEMP" && echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
       - run: xcodegen
         working-directory: ios
       - name: Archive, sign and upload

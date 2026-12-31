@@ -15,8 +15,11 @@ jobs:
     runs-on: macos-26-intel
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
-      - run: brew install xcodegen
+      - uses: actions/checkout@v5
+      - name: Get XcodeGen
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/x.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.45.4/xcodegen.zip
+          unzip -q "$RUNNER_TEMP/x.zip" -d "$RUNNER_TEMP" && echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
       - run: xcodegen
         working-directory: ios
       - name: Build and test
@@ -33,3 +36,17 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: screenshots, path: ios/build/shots, if-no-files-found: ignore}
+      - name: Print screenshots
+        if: always()
+        working-directory: ios/build
+        run: |
+          python3 - <<'P'
+          import json, os, subprocess, base64
+          if os.path.exists('shots/manifest.json'):
+              for t in json.load(open('shots/manifest.json')):
+                  for a in t.get('attachments', []):
+                      f = 'shots/' + a['exportedFileName']; n = a.get('suggestedHumanReadableName', f).split('_')[0]
+                      if not f.endswith('.png'): continue
+                      subprocess.run(['sips', '-s', 'format', 'jpeg', '-s', 'formatOptions', '55', '--resampleWidth', '420', f, '--out', 'o.jpg'], capture_output=True)
+                      print('SHOT', n, base64.b64encode(open('o.jpg', 'rb').read()).decode())
+          P
