@@ -1,0 +1,41 @@
+# Builds the app and sends it to TestFlight. Started by hand from the Actions tab.
+# Needs these repository secrets: APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8. See ios/TESTFLIGHT.md.
+name: Send to TestFlight
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  upload:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: xcodegen
+        working-directory: ios
+      - name: Archive, sign and upload
+        working-directory: ios
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          KEY: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          set -eo pipefail
+          for v in TEAM KEY_ID ISSUER KEY; do [ -n "${!v}" ] || { echo "::error::A secret is missing. See ios/TESTFLIGHT.md"; exit 1; }; done
+          trap 'rm -f "$RUNNER_TEMP/key.p8"' EXIT
+          (umask 077; printf '%s\n' "$KEY" > "$RUNNER_TEMP/key.p8")
+          # Signing happens in the export step, with Apple's cloud-held certificate.
+          xcodebuild archive -project NameThatTune.xcodeproj -scheme NameThatTune -destination 'generic/platform=iOS' \
+            -archivePath build/app.xcarchive CURRENT_PROJECT_VERSION=${{ github.run_number }} DEVELOPMENT_TEAM="$TEAM" CODE_SIGNING_ALLOWED=NO -quiet
+          cat > build/export.plist <<P
+          <?xml version="1.0" encoding="UTF-8"?>
+          <plist version="1.0"><dict>
+          <key>method</key><string>app-store-connect</string>
+          <key>destination</key><string>upload</string>
+          <key>signingStyle</key><string>automatic</string>
+          <key>teamID</key><string>$TEAM</string>
+          </dict></plist>
+          P
+          xcodebuild -exportArchive -archivePath build/app.xcarchive -exportOptionsPlist build/export.plist -exportPath build/out \
+            -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/key.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER"

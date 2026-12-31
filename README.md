@@ -2,7 +2,7 @@
 
 A pass-the-phone party game. Hear a sliver of a song, name it fast, and trust nobody.
 
-This is the first playable version. It is a web page, not yet an iPhone app.
+There are two versions: a native iPhone app in `ios/` (Apple Music plus built-in tunes) and the first web version in `web/`.
 
 ## Run it
 Open `web/index.html` in a browser. Nothing to install. Run the rule tests with `node web/test.js`.
@@ -21,3 +21,6 @@ Open `web/index.html` in a browser. Nothing to install. Run the rule tests with 
 - `web/songs.js`: 59 public domain melodies as note data.
 - `web/synth.js`: plays them.
 - `web/index.html`: the screens.
+
+## iPhone app
+SwiftUI, iOS 17 and later. `ios/project.yml` describes the project; run `xcodegen` in `ios/` on a Mac to make the Xcode project. GitHub Actions builds it and plays a full game in the simulator on every push. To put it on a phone, see `ios/TESTFLIGHT.md`.
