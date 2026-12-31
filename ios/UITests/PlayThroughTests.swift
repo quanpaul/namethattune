@@ -29,7 +29,12 @@ final class PlayThroughTests: XCTestCase {
                 if round == 1, player == 1 {
                     tap("freeball")
                     XCTAssertTrue(app.staticTexts["What is it?"].waitForExistence(timeout: 12))
-                    app.textFields["guess"].typeText("zzzz")
+                    let box = app.textFields["guess"]
+                    box.typeText("zzzz")
+                    // A slow simulator can drop keys while its keyboard is still sliding in.
+                    sleep(1)
+                    if box.value as? String != "zzzz" { print("typing again, the box held \(box.value ?? "nothing")"); box.tap(); box.typeText("zzzz") }
+                    XCTAssertEqual(box.value as? String, "zzzz")
                     shot("05-type"); app.buttons["Lock it in"].tap()
                     XCTAssertTrue(app.staticTexts["points"].waitForExistence(timeout: 5))
                     XCTAssertTrue(app.staticTexts["points"].label.hasPrefix("−")); shot("06-free-wrong")

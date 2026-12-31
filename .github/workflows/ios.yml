@@ -63,7 +63,9 @@ jobs:
           for try in 1 2 3; do
             rm -rf build/result.xcresult
             xcodebuild test-without-building $FLAGS -destination "id=$SIM" -only-testing:UITests -resultBundlePath build/result.xcresult > ui.log 2>&1 && ok=1 || ok=0
-            grep -E "error:|Test Case|    t = |\*\* " ui.log || true
+            grep -E "Test Case|    t = |typing again|\*\* " ui.log | tail -60 || true
+            grep -E "error:" ui.log | sort -u | head -5 | sed -E 's/^/::error::/'
+            sleep 3
             [ $ok = 1 ] && exit 0
             # The simulator can also be too busy to hand over a picture. That says nothing about the app, so play again from the start.
             grep -q "Test Case" ui.log && ! grep -q "Timed out while requesting screenshot" ui.log && exit 1
