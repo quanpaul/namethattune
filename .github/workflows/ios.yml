@@ -45,8 +45,16 @@ jobs:
           xcodebuild test-without-building $FLAGS -destination "id=$SIM" -only-testing:Tests 2>&1 | grep --line-buffered -E "error:|Test Case.*(passed|failed)|\*\* "
       - name: Play a whole game
         run: |
-          set -o pipefail
-          xcodebuild test-without-building $FLAGS -destination "id=$SIM" -only-testing:UITests -resultBundlePath build/result.xcresult 2>&1 | grep --line-buffered -E "error:|Test Case|    t = |\*\* "
+          # A slow Mac sometimes can't launch the test runner. Try again only if no test had started.
+          for try in 1 2 3; do
+            rm -rf build/result.xcresult
+            xcodebuild test-without-building $FLAGS -destination "id=$SIM" -only-testing:UITests -resultBundlePath build/result.xcresult > ui.log 2>&1 && ok=1 || ok=0
+            grep -E "error:|Test Case|    t = |\*\* " ui.log || true
+            [ $ok = 1 ] && exit 0
+            grep -q "Test Case" ui.log && exit 1
+            tail -30 ui.log
+          done
+          exit 1
       - name: Print screenshots
         if: always()
         run: |
