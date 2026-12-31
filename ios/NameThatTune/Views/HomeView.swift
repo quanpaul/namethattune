@@ -30,7 +30,7 @@ struct HomeView: View {
                             .font(.subheadline).foregroundStyle(Color.soft)
                     } else {
                         if m.setup.random {
-                            Text("This roll: \(m.mixName) melodies").font(.headline)
+                            Text("This roll: \(m.mixName)").font(.headline)
                             Button("Use all 59 instead") { m.setup.random = false; m.setup.builtInGenres = [] }.font(.headline).frame(minHeight: 44)
                         }
                         Text("59 old melodies, no subscription needed. Genres and eras come with Apple Music.").font(.subheadline).foregroundStyle(Color.soft)
