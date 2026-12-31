@@ -2,7 +2,7 @@ import SwiftUI
 import Observation
 
 enum SongSource: String, Codable, CaseIterable {
-    case hits = "Apple Music", mine = "My library", both = "Both", builtIn = "Built-in"
+    case hits = "Apple Music", mine = "My library", both = "Both", builtIn = "Built-in tunes"
 }
 
 struct Setup: Codable, Equatable {
@@ -260,4 +260,4 @@ final class GameModel {
 }
 
 extension Double { var clipText: String { String(format: "%.1fs", self) } }
-extension Int { var signed: String { (self < 0 ? "−" : "+") + abs(self).formatted() } }
+extension Int { var signed: String { (self < 0 ? "−" : self == 0 ? "" : "+") + abs(self).formatted() } }

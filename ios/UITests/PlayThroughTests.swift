@@ -14,6 +14,8 @@ final class PlayThroughTests: XCTestCase {
         continueAfterFailure = false
         app.launchArguments = ["-uitest"]; app.launch()
         shot("01-home"); app.swipeUp(); shot("02-home-lower")
+        app.buttons["Apple Music"].tap(); app.buttons["80s"].tap(); shot("02-genres"); app.buttons["Rock"].tap()
+        app.buttons["My library"].tap(); shot("02-library"); app.buttons["Built-in tunes"].tap()
         app.buttons["random"].tap(); shot("02-random")
         app.buttons["Start the game"].tap()
         for round in 1...3 {
@@ -31,15 +33,15 @@ final class PlayThroughTests: XCTestCase {
                 } else {
                     tap("ready")
                     if round == 1 { XCTAssertTrue(app.buttons["right"].waitForExistence(timeout: 12)); shot("04-pick") }
-                    // Player 0 is always right, player 2 always wrong.
-                    tap(player == 2 ? "choice" : "right")
+                    // Player 1 wins the first two rounds, to earn the cut. Player 2 is always wrong.
+                    tap(player == 2 || (round == 2 && player == 0) ? "choice" : "right")
                 }
-                if round == 2, player == 0 { shot("07-reveal"); app.buttons["Hear it from the top"].tap(); XCTAssertTrue(app.buttons["Stop the song"].waitForExistence(timeout: 5)) }
+                if round == 3, player == 0 { shot("07-reveal"); app.buttons["Hear it from the top"].tap(); XCTAssertTrue(app.buttons["Stop the song"].waitForExistence(timeout: 5)) }
                 tap("next")
             }
             if round < 3 {
                 XCTAssertTrue(app.buttons["nextRound"].waitForExistence(timeout: 5)); shot("08-round\(round)")
-                if app.buttons["cut"].exists { app.buttons["cut"].firstMatch.tap(); shot("09-cut") }
+                if round == 2 { tap("cut", wait: 5); shot("09-cut") }
                 tap("nextRound")
             }
         }

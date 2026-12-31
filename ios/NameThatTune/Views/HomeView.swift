@@ -7,11 +7,16 @@ struct HomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Record { Circle().fill(Color.ink).frame(width: 12) }.frame(width: 230).frame(maxWidth: .infinity)
-                Text("Name That Tune").font(.title(52)).lineSpacing(-6)
+                VStack(alignment: .leading, spacing: -22) { Text("Name That"); Text("Tune") }.font(.title(52)).accessibilityElement(children: .ignore).accessibilityLabel("Name That Tune").accessibilityAddTraits(.isHeader)
                 Text("One phone, two to eight friends. Hear a sliver of a song, name it fast, and trust nobody.").foregroundStyle(Color.soft)
                 players
                 Card(title: "Songs") {
-                    Picker("Songs", selection: Binding(get: { m.setup.source }, set: { m.setup.source = $0; if m.setup.random { m.roll() } })) { ForEach(SongSource.allCases, id: \.self) { Text($0.rawValue).tag($0) } }.pickerStyle(.segmented)
+                    Flow {
+                        ForEach(SongSource.allCases, id: \.self) { x in
+                            Button(x.rawValue) { m.setup.source = x; if m.setup.random { m.roll() } }.buttonStyle(Chip(on: m.setup.source == x))
+                                .accessibilityAddTraits(m.setup.source == x ? .isSelected : [])
+                        }
+                    }
                     HStack {
                         Button { m.roll() } label: { Label(m.setup.random ? "Roll again" : "Random", systemImage: "dice.fill") }.buttonStyle(Chip(on: m.setup.random)).accessibilityIdentifier("random")
                         Spacer()
@@ -48,6 +53,7 @@ struct HomeView: View {
             .padding(20)
         }
         .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: 0).background(Color.sun, ignoresSafeAreaEdges: .top) }
         .safeAreaInset(edge: .bottom) { Button("Start the game") { m.start() }.buttonStyle(Chunky()).padding(.horizontal, 20).padding(.vertical, 8) }
     }
 
