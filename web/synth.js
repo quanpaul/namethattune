@@ -41,12 +41,12 @@ const Synth=(()=>{
     const m=Math.max(...c.filter(x=>x.room).map(x=>x.n),0);
     const r=c.filter(x=>x.room&&x.n===m&&m>0).map(x=>x.t);return r.length?r:[tune.notes[0].t];
   }
-  // from: "start" plays from the first note; "random" drops in at the top of some bar. sec: clip length, or null to loop until stopped.
+  // from: "start" plays from the first note; "random" drops in at the top of some bar; "end" takes the last bar that works. sec: clip length, or null to loop until stopped.
   function play(song,{from="start",sec=null}={}){
     const tune=parseSong(song),spb=60/song.bpm,ch=chords(song,tune),bus=ctx.createGain(),t0=ctx.currentTime+.06;
     bus.connect(out);
     let pos=tune.notes[0].t;
-    if(from==="random"){const s=starts(tune,sec||3,spb);pos=s[Math.floor(Math.random()*s.length)]}
+    if(from!=="start"){const s=starts(tune,sec||3,spb);pos=from==="end"?Math.max(...s):s[Math.floor(Math.random()*s.length)]}
     const ev=[...tune.notes.map(n=>({t:n.t,f:at=>voice(bus,song.tone,n.p+song.tr,at,n.d*spb,.34)})),
       ...ch.filter(c=>c.on).flatMap(c=>[{t:c.t,f:at=>voice(bus,"pluck",36+(c.c[0]+song.tr+120)%12,at,c.d*spb*.8,.26)},
         ...c.c.map(p=>({t:c.t+(c.d>=2?1:c.d/2),f:at=>voice(bus,"piano",48+(p+song.tr+120)%12,at,spb*.8,.07)}))])].sort((a,b)=>a.t-b.t);

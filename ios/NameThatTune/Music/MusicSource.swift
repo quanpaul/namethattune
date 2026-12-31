@@ -5,6 +5,10 @@ struct SongMix: Equatable {
     var eras: Set<String> = []
     /// Free text such as an artist, a mood or "songs a pirate would hum".
     var theme = ""
+    /// Prefer songs whose chorus is known.
+    var needsChorus = false
+    /// With this many timed songs, a game on Easy leaves the others out.
+    static let enough = 20
 }
 
 struct MusicError: LocalizedError {
@@ -22,7 +26,8 @@ protocol MusicSource: AnyObject {
     func lookalikes(for tune: Tune, in pool: [Tune]) async -> [Tune]
     /// Gets a song ready so it can start at once.
     func prepare(_ tune: Tune) async throws
-    /// Returns once sound is actually coming out. A nil clip keeps playing until stop().
-    func play(_ tune: Tune, clip: Double?, fromStart: Bool) async throws
+    /// Returns once sound is actually coming out, with the part that played. A nil clip keeps playing until stop().
+    @discardableResult
+    func play(_ tune: Tune, clip: Double?, part: SongPart) async throws -> SongPart
     func stop()
 }

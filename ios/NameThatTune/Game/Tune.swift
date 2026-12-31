@@ -11,6 +11,8 @@ struct Tune: Identifiable, Equatable, Sendable {
     var aka: [String] = []
     /// Pitch step and length ratio between the opening notes, when known.
     var contour: [[Double]] = []
+    /// Seconds in, when the chorus of this exact recording is known.
+    var chorus: Double?
     var artwork: URL?
     var link: URL?
 

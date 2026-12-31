@@ -14,6 +14,7 @@ struct Setup: Codable, Equatable {
     var theme = ""
     /// Random chose the genre and era. `hidePicks` keeps them secret until the game ends.
     var random = false, hidePicks = false
+    var difficulty = Difficulty.hard
     var clip = 2.0
     var perRound = 3
     var freeBall = true
@@ -26,11 +27,13 @@ final class GameModel {
     struct Outcome { let player: Int; var right: Bool; var points: Int; let seconds: Double; let picked: String?; let typed: String? }
     struct Upcoming { let tune: Tune, choices: [Tune] }
 
-    var setup = Setup() { didSet { if !testing, let d = try? JSONEncoder().encode(setup) { UserDefaults.standard.set(d, forKey: "setup-4") } } }
+    var setup = Setup() { didSet { if !testing, let d = try? JSONEncoder().encode(setup) { UserDefaults.standard.set(d, forKey: "setup-5") } } }
     private(set) var screen = Screen.home
     private(set) var game = Game(names: ["", ""], clip: 2, perRound: 3, freeBall: true)
     private(set) var match: Match?
     private(set) var tune: Tune?
+    /// Easy had no chorus time for this song, so it played from the start.
+    private(set) var missedChorus = false
     private(set) var choices: [Tune] = []
     private(set) var outcome: Outcome?
     private(set) var roundResult: (winner: Int?, perk: Game.Perk?) = (nil, nil)
@@ -56,7 +59,7 @@ final class GameModel {
         builtIn = tunes; apple = hits; mine = own; both = MixedMusic(hits: hits, mine: own); source = tunes
         if testing {
             setup = Setup(names: ["Mia", "Theo", "Wilhelmina"], source: .builtIn, clip: 1.5, perRound: 1)
-        } else if let d = UserDefaults.standard.data(forKey: "setup-4"), let s = try? JSONDecoder().decode(Setup.self, from: d) {
+        } else if let d = UserDefaults.standard.data(forKey: "setup-5"), let s = try? JSONDecoder().decode(Setup.self, from: d) {
             setup = s
         }
     }
@@ -89,7 +92,7 @@ final class GameModel {
         let s = setup
         flow = Task {
             do {
-                let mix = s.realSongs ? SongMix(genres: s.genres, eras: s.eras, theme: s.source == .hits ? s.theme : "") : SongMix(genres: s.builtInGenres)
+                let mix = s.realSongs ? SongMix(genres: s.genres, eras: s.eras, theme: s.source == .hits ? s.theme : "", needsChorus: s.difficulty == .easy) : SongMix(genres: s.builtInGenres)
                 do { pool = try await source.songs(for: mix) } catch let e as MusicError where e.tooFew && s.random && tries > 0 {
                     // A thin random mix rolls again on its own.
                     guard !Task.isCancelled else { return }
@@ -133,7 +136,7 @@ final class GameModel {
     }
 
     /// 3, 2, 1, then sound. `then` runs the moment the music is heard.
-    private func countIn(retry: Screen, clip: Double?, fromStart: Bool, limit: Double?, onStart: @escaping () -> Void, onLimit: @escaping () -> Void) {
+    private func countIn(retry: Screen, clip: Double?, part: SongPart, limit: Double?, onStart: @escaping () -> Void, onLimit: @escaping () -> Void) {
         flow?.cancel()
         flow = Task {
             do {
@@ -144,7 +147,8 @@ final class GameModel {
                 guard let up = try await upcoming?.value else { return }
                 try Task.checkCancellation()
                 tune = up.tune; choices = up.choices
-                try await source.play(up.tune, clip: clip, fromStart: fromStart)
+                let played = try await source.play(up.tune, clip: clip, part: part)
+                missedChorus = part == .chorus && played != .chorus && setup.realSongs
                 try Task.checkCancellation()
                 startedAt = Date()
                 onStart()
@@ -165,7 +169,7 @@ final class GameModel {
     func playPick() {
         guard screen == .ready else { return }
         show(.countdown)
-        countIn(retry: .ready, clip: game.current.clip, fromStart: false, limit: Rules.pickLimit) { self.show(.pick) } onLimit: { self.pick(nil) }
+        countIn(retry: .ready, clip: game.current.clip, part: setup.difficulty.part, limit: Rules.pickLimit) { self.show(.pick) } onLimit: { self.pick(nil) }
     }
     func pick(_ t: Tune?) {
         guard screen == .pick, let tune else { return }
@@ -176,7 +180,7 @@ final class GameModel {
         guard screen == .ready else { return }
         guess = ""
         show(.type)
-        countIn(retry: .ready, clip: game.current.clip, fromStart: false, limit: Rules.freeLimit) { self.guess = "" } onLimit: { self.lockIn(timeUp: true) }
+        countIn(retry: .ready, clip: game.current.clip, part: setup.difficulty.part, limit: Rules.freeLimit) { self.guess = "" } onLimit: { self.lockIn(timeUp: true) }
     }
     func lockIn(timeUp: Bool = false) {
         let typed = guess.trimmingCharacters(in: .whitespaces)
@@ -201,7 +205,7 @@ final class GameModel {
         if isPlaying { source.stop(); isPlaying = false; return }
         isPlaying = true
         flow = Task {
-            do { try await source.play(tune, clip: nil, fromStart: true) } catch { if !Task.isCancelled { isPlaying = false; problem = error.localizedDescription } }
+            do { try await source.play(tune, clip: nil, part: .start) } catch { if !Task.isCancelled { isPlaying = false; problem = error.localizedDescription } }
         }
     }
     func afterReveal() {
@@ -231,7 +235,7 @@ final class GameModel {
         match?.newSong()
         show(.countdown)
         let final = m.stage == .final
-        countIn(retry: .matchReady, clip: final ? game.clip : nil, fromStart: !final, limit: final ? Rules.pickLimit : nil) { self.show(.match) } onLimit: { self.endSong() }
+        countIn(retry: .matchReady, clip: final ? game.clip : nil, part: final ? setup.difficulty.part : .start, limit: final ? Rules.pickLimit : nil) { self.show(.match) } onLimit: { self.endSong() }
     }
     func matchPick(side: Int, _ t: Tune) {
         guard screen == .match, let tune, match?.lockedOut[side] == false else { return }

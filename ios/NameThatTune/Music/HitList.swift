@@ -37,8 +37,17 @@ struct HitList {
 
     /// A shuffled hand of songs for the mix, dealt evenly across the chosen genres and eras. Nothing chosen means everything.
     func deal(_ mix: SongMix, count: Int) -> [Hit] {
+        guard mix.needsChorus else { return deal(mix, count: count) { _ in true } }
+        // The surest chorus times first, then the likely ones. Other songs only fill in when those are too few to play with.
+        let times = ChorusTimes.shared
+        var out = deal(mix, count: count) { times.entry($0.title, $0.artist)?.sure == true }
+        if out.count < count { out += deal(mix, count: count - out.count) { times.entry($0.title, $0.artist)?.sure == false } }
+        if out.count < SongMix.enough { out += deal(mix, count: count - out.count) { times.entry($0.title, $0.artist) == nil } }
+        return out
+    }
+    private func deal(_ mix: SongMix, count: Int, where fits: (Hit) -> Bool) -> [Hit] {
         let genres = mix.genres.isEmpty ? Set(songs.keys) : mix.genres
-        let piles = genres.flatMap { g in (songs[g] ?? [:]).filter { mix.eras.isEmpty || mix.eras.contains($0.key) }.map { $0.value.shuffled() } }.shuffled()
+        let piles = genres.flatMap { g in (songs[g] ?? [:]).filter { mix.eras.isEmpty || mix.eras.contains($0.key) }.map { $0.value.filter(fits).shuffled() } }.shuffled()
         var out: [Hit] = [], seen = Set<String>()
         for i in 0..<(piles.map(\.count).max() ?? 0) {
             for pile in piles where i < pile.count {

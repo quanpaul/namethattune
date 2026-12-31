@@ -3,3 +3,7 @@ ios/NameThatTune/Info.plist
 DerivedData/
 build/
 .DS_Store
+chorus-finder/data
+chorus-finder/out/
+chorus-finder/bands.json
+chorus-finder/testlog.json

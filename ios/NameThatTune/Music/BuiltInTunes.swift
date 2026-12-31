@@ -43,10 +43,12 @@ final class BuiltInTunes: MusicSource {
     func lookalikes(for tune: Tune, in pool: [Tune]) async -> [Tune] { tunes }
     func prepare(_ tune: Tune) async throws {}
 
-    func play(_ tune: Tune, clip: Double?, fromStart: Bool) async throws {
+    func play(_ tune: Tune, clip: Double?, part: SongPart) async throws -> SongPart {
         stop()
-        guard let score = scores[tune.id] else { return }
-        let samples = await Task.detached(priority: .userInitiated) { Synth.render(score, clip: clip, fromStart: fromStart) }.value
+        // These melodies open with their best known line, so the chorus is the start.
+        let part = part == .chorus ? .start : part
+        guard let score = scores[tune.id] else { return part }
+        let samples = await Task.detached(priority: .userInitiated) { Synth.render(score, clip: clip, part: part) }.value
         try Task.checkCancellation()
         let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count))!
         buffer.frameLength = buffer.frameCapacity
@@ -56,6 +58,7 @@ final class BuiltInTunes: MusicSource {
         if !engine.isRunning { try engine.start() }
         node.scheduleBuffer(buffer, at: nil, options: clip == nil ? .loops : [], completionHandler: nil)
         node.play()
+        return part
     }
     func stop() { node.stop() }
 }
@@ -113,18 +116,19 @@ enum Synth {
     }
 
     /// A bar to drop in at, with enough notes inside the clip to give the player a chance.
-    static func dropIn(_ s: BuiltInTunes.Score, clip: Double) -> Double {
+    static func dropIn(_ s: BuiltInTunes.Score, clip: Double, last: Bool = false) -> Double {
         let beats = clip * Double(s.bpm) / 60
         let options = s.bars.filter { b in s.length - b >= beats && s.notes.contains { abs($0[0] - b) < 0.01 } }
             .map { b in (b, s.notes.filter { $0[0] >= b - 1e-6 && $0[0] < b + beats }.count) }
         let good = options.filter { $0.1 >= 4 }
         let most = options.map(\.1).max() ?? 0
-        return (good.isEmpty ? options.filter { $0.1 == most } : good).randomElement()?.0 ?? s.notes[0][0]
+        let best = good.isEmpty ? options.filter { $0.1 == most } : good
+        return (last ? best.max { $0.0 < $1.0 } : best.randomElement())?.0 ?? s.notes[0][0]
     }
 
-    static func render(_ s: BuiltInTunes.Score, clip: Double?, fromStart: Bool) -> [Float] {
+    static func render(_ s: BuiltInTunes.Score, clip: Double?, part: SongPart) -> [Float] {
         let spb = 60 / Double(s.bpm), first = s.notes[0][0]
-        let from = fromStart ? first : dropIn(s, clip: clip ?? 3)
+        let from = part == .random || part == .ending ? dropIn(s, clip: clip ?? 3, last: part == .ending) : first
         let seconds = clip ?? (s.length - from + 0.5) * spb
         var out = [Float](repeating: 0, count: max(1, Int(seconds * Double(rate))))
         // Lap twice so a clip near the end of a short tune wraps round to its beginning.

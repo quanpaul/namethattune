@@ -34,7 +34,8 @@ final class AppleMusic: MusicSource {
                 return seen.insert(Matching.key(t.title)).inserted ? t : nil
             }
             guard tunes.count >= 8 else { throw MusicError("Apple Music only found \(tunes.count) songs for that mix. Try something broader.", tooFew: true) }
-            return Array(tunes.prefix(150))
+            let timed = tunes.filter { $0.chorus != nil }
+            return Array((mix.needsChorus && timed.count >= SongMix.enough ? timed : tunes).prefix(150))
         } catch let e as MusicError { throw e } catch {
             throw MusicError("Apple Music didn't answer. Check the connection and try again. (\(error.localizedDescription))")
         }
@@ -77,7 +78,9 @@ final class AppleMusic: MusicSource {
             Matching.words(s.artistName).contains(lead) && Matching.score(title, Tune(id: "", title: Tune.cleanTitle(s.title)), wholeOnly: true) > 0.8
         }
         let plain = right.first { !$0.title.localizedCaseInsensitiveContains("live") && !$0.title.localizedCaseInsensitiveContains("remix") }
-        guard let song = plain ?? right.first else { return nil }
+        // The cut whose chorus was timed, when the store has it.
+        let timed = right.first { ChorusTimes.shared.start(title: hit.title, artist: hit.artist, length: $0.duration) != nil }
+        guard let song = timed ?? plain ?? right.first else { return nil }
         if let y = hit.year { years[song.id.rawValue] = y }
         return song
     }
@@ -151,7 +154,8 @@ final class AppleMusic: MusicSource {
     private func remember(_ s: Song) -> Tune {
         catalog[s.id.rawValue] = s
         return Tune(id: s.id.rawValue, title: Tune.cleanTitle(s.title), artist: s.artistName, genre: s.genreNames.first { $0 != "Music" } ?? "",
-                    year: year(s), artwork: s.artwork?.url(width: 600, height: 600), link: s.url)
+                    year: year(s),
+                    chorus: ChorusTimes.shared.start(title: s.title, artist: s.artistName, length: s.duration), artwork: s.artwork?.url(width: 600, height: 600), link: s.url)
     }
 
     /// Same artist, and songs whose titles share the most telling word.
@@ -171,12 +175,12 @@ final class AppleMusic: MusicSource {
         ready = tune.id
     }
 
-    func play(_ tune: Tune, clip: Double?, fromStart: Bool) async throws {
+    func play(_ tune: Tune, clip: Double?, part: SongPart) async throws -> SongPart {
         ending?.cancel()
         ready = ready == tune.id ? ready : nil
         try await prepare(tune)
         let length = catalog[tune.id]?.duration ?? 60
-        let from = fromStart ? 0 : Double.random(in: 0.1...0.7) * max(0, length - (clip ?? 0))
+        let (from, played) = part.place(length: length, clip: clip, chorus: tune.chorus)
         // The position only sticks once the song is prepared.
         player.playbackTime = from
         try await player.play()
@@ -186,11 +190,12 @@ final class AppleMusic: MusicSource {
             if Date().timeIntervalSince(asked) > 5 { stop(); throw MusicError("Apple Music couldn't start that song.") }
             try await Task.sleep(for: .milliseconds(10))
         }
-        guard let clip else { return }
+        guard let clip else { return played }
         ending = Task { [weak self] in
             try? await Task.sleep(for: .seconds(clip), tolerance: .zero)
             if !Task.isCancelled { self?.player.pause() }
         }
+        return played
     }
 
     func stop() {

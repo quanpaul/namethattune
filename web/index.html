@@ -37,6 +37,7 @@ input::placeholder{color:#94657a}
 .step div{display:flex;align-items:center;gap:6px}.step div{flex:none}.step b{min-width:56px;text-align:center;font-variant-numeric:tabular-nums}
 .step button{flex:none;width:44px;border-radius:12px;background:#ffe3d3;font-weight:800;font-size:20px}
 .step .chips button{width:auto;background:#fff;border-radius:99px;font-size:16px}.step .chips button[aria-pressed=true]{background:var(--ink)}
+.levels{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.levels button{padding:6px 2px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .home{display:grid;gap:18px}
 .hero{display:grid;gap:6px;position:relative;overflow:hidden;padding-top:4px}
 .hero svg{width:min(66%,270px);margin:0 auto;display:block}
@@ -90,7 +91,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const LIB=SONGS.map(s=>({...s,contour:contour(parseSong(s).notes)})),BY=Object.fromEntries(LIB.map(s=>[s.id,s]));
 const GENRES=[...new Set(LIB.map(s=>s.genre))];
 const KEY="ntt-setup-v1";
-let setup={names:["",""],genres:[],clip:2,perRound:3,vibe:"",free:true,random:false,hide:false};
+let setup={names:["",""],genres:[],clip:2,perRound:3,vibe:"",free:true,level:"hard",random:false,hide:false};
 try{const o=JSON.parse(localStorage.getItem(KEY)||"null");if(o&&Array.isArray(o.names)&&o.names.length>1)setup={...setup,...o};if(!setup.random||!setup.genres.every(g=>GENRES.includes(g))){setup.random=false;setup.genres=[]}}catch{}
 let S={view:"home",g:null},ask=null,ai=null,aiMsg="",aiBusy=false,sound=null,raf=0,timers=[],quitArm=false;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(setup))}catch{}};
@@ -109,6 +110,15 @@ ${[172,156,140,124,108,92].map(r=>`<circle cx="200" cy="200" r="${r}" fill="none
 const hero=`<svg viewBox="0 0 400 400" aria-hidden="true">${record_(true).replace(/<\/?svg[^>]*>/g,"")}<circle cx="200" cy="200" r="9" fill="#45132f"/>
 <g fill="none" stroke-linecap="round"><path d="M366 40 352 190 272 262" stroke="#8c0f40" stroke-width="15"/><path d="M364 38 350 187 271 259" stroke="#fff3df" stroke-width="10"/></g><circle cx="366" cy="40" r="25" fill="#c21d5e"/><circle cx="363" cy="36" r="14" fill="#ff8db2"/><rect x="246" y="246" width="38" height="26" rx="6" transform="rotate(-42 265 259)" fill="#c21d5e"/></svg>`;
 
+// Which part of the song plays. The melodies here have no marked chorus: their opening line is the famous part, so Easy starts there too.
+const LEVELS={
+  easy:["Easy","The chorus","You hear the part everyone sings, usually with the title in it. These old melodies open with their best known line, so here Easy sounds the same as Medium.","start","The clip is the best known part of the song."],
+  medium:["Medium","The very start","You hear the first seconds. Famous intros give it away, but plenty of songs open with just drums or a quiet build.","start","The clip is the very start of the song."],
+  hard:["Hard","A random spot","You could land anywhere, from a hook to the middle of a verse.","random","The clip can start anywhere in the song."],
+  expert:["Expert","The ending","You hear the last stretch or the fade-out, which people rarely remember.","end","The clip comes from the end of the song."]};
+if(!Object.hasOwn(LEVELS,setup.level))setup.level="hard";
+const levelPart=()=>LEVELS[setup.level][3],levelNote=()=>LEVELS[setup.level][4];
+let holdTimer=0,held=false;
 const secret=()=>setup.random&&setup.hide&&!ai;
 function pool(){
   if(ai)return ai.pool;
@@ -133,6 +143,7 @@ home(){
    <div><h3>Era</h3><div class="chips">${ERAS.map(e=>`<button disabled>${e}</button>`).join("")}</div><p class="small soft" style="margin-top:8px">Genres and eras switch on with real songs in the iPhone app. This version plays ${LIB.length} old melodies.</p></div>`}`}
    ${ask&&!ai?`<div><h3>Or let Claude build the set</h3><input id="vibe" maxlength="80" placeholder="Songs a pirate would hum" aria-label="Describe the set you want" value="${esc(setup.vibe)}"><button class="alt" style="background:#ffe3d3;margin-top:8px" data-act="ai" ${aiBusy?"disabled":""}>${aiBusy?"Picking songs…":"Ask Claude"}</button>${aiMsg?`<p class="err">${esc(aiMsg)}</p>`:""}</div>`:""}
   </div>
+  <div class="card"><h3>Difficulty</h3><div class="chips levels">${Object.entries(LEVELS).map(([k,l])=>`<button data-act="level" data-v="${k}" aria-pressed="${setup.level===k}" aria-describedby="lv-${k}">${l[0]}</button><span id="lv-${k}" hidden>${l[1]}. ${l[2]}</span>`).join("")}</div><p id="lvhelp" aria-live="polite" style="margin-top:10px"><b>${LEVELS[setup.level][1]}.</b> <span class="soft">Press and hold a level to see what it means.</span></p></div>
   <div class="card" style="display:grid;gap:10px"><div class="step"><span>Clip length</span><div><button data-act="clip" data-v="-1" aria-label="Shorter clip">−</button><b>${secs(setup.clip)}</b><button data-act="clip" data-v="1" aria-label="Longer clip">+</button></div></div>
   <div class="step"><span>Songs each per round</span><div><button data-act="per" data-v="-1" aria-label="Fewer songs">−</button><b>${setup.perRound}</b><button data-act="per" data-v="1" aria-label="More songs">+</button></div></div>
   <div class="step"><span>Free-ball</span><div class="chips">${chip("free","",setup.free?"On":"Off",setup.free)}</div></div></div>
@@ -143,7 +154,7 @@ ready(){
   const g=S.g,p=who(g),st=standings(g),k=st.findIndex(x=>x.i===p.i),lap=Math.floor(g.turn/g.players.length)+1;
   return `<p class="small soft">Round ${g.round} of ${RULES.regularRounds}, song ${lap} of ${g.perRound}</p><div class="mid"><div><p>Pass the phone to</p><h2>${esc(p.name)}</h2></div>
   <div class="facts"><div><b>${secs(p.clip)}</b><span>of music</span></div><div><b>${p.answers}</b><span>answers</span></div><div><b>${p.score.toLocaleString("en-US").replace("-","−")}</b><span>${g.turn||g.round>1?["1st","2nd","3rd"][k]||k+1+"th":"points"}</span></div></div>
-  <p class="soft">The clip can start anywhere in the song. Points drop every moment you wait.</p></div>
+  <p class="soft">${levelNote()} Points drop every moment you wait.</p></div>
   <div class="ways"><button class="go" data-act="play"><b>${g.free?"Pick from "+p.answers+" answers":"I'm ready"}</b>${g.free?"Up to 1,000 points, nothing to lose":""}</button>
   ${g.free?`<button class="free" data-act="freeball"><b>Free-ball it</b>Type the title yourself. Right doubles the points, wrong takes them off your score.</button>`:""}</div><button class="text" data-act="quit">${quitArm?"Tap again to end the game":"End game"}</button>`},
 count(){return `<div class="mid"><p style="text-align:center">${esc(S.label)}</p><div class="count" id="cnt" aria-live="polite">3</div></div>`},
@@ -164,7 +175,7 @@ stand(){const g=S.g,b=bracket(g),lead=standings(g)[0];
   <div class="card"><h3>Settle it with a bracket?</h3><p>${b.duel?`${nm(b.duel[0])} and ${nm(b.duel[1])} fight a death match. The survivor plays ${nm(b.leader)} for the crown.`:`${nm(b.challenger)} gets one last shot at ${nm(b.leader)} for the crown.`}</p></div></div>
   <button class="go" data-act="bracket">${b.duel?"Start the death match":"Start the final"}</button><button class="alt" data-act="crown">Crown ${esc(lead.name)} now</button>`},
 vsready(){const b=S.b,fin=b.stage==="final";return `<div class="mid"><div><p class="soft">${fin?"The final":"Death match"}</p><h2>${nm(b.pair[0])} against ${nm(b.pair[1])}</h2></div>
-  <div class="card"><p>${fin?`Normal rules: a ${secs(S.g.clip0)} clip from anywhere in the song. First to ${RULES.finalWins} takes the crown.`:"The song starts at the beginning and keeps playing until someone names it. One song decides it."} A wrong pick locks you out of that song.</p>${fin?`<p class="big" style="font-size:40px;margin-top:10px">${b.wins[0]} to ${b.wins[1]}</p>`:""}</div>
+  <div class="card"><p>${fin?`Normal rules: a ${secs(S.g.clip0)} clip. ${levelNote()} First to ${RULES.finalWins} takes the crown.`:"The song starts at the beginning and keeps playing until someone names it. One song decides it."} A wrong pick locks you out of that song.</p>${fin?`<p class="big" style="font-size:40px;margin-top:10px">${b.wins[0]} to ${b.wins[1]}</p>`:""}</div>
   <p class="soft">Lay the phone flat between you. ${nm(b.pair[0])} takes the top edge, ${nm(b.pair[1])} takes the bottom.</p></div><button class="go" data-act="vsgo">Both ready</button>`},
 vs(){const b=S.b,side=k=>`<section class="side ${k?"":"top"}" data-side="${k}"><p id="who${k}">${nm(b.pair[k])}</p><div class="ans">${S.choices.map(id=>`<button data-act="vspick" data-k="${k}" data-v="${id}">${esc(BY[id].title)}</button>`).join("")}</div></section>`;
   return `<div class="vs">${side(0)}<div class="net"><span>${b.stage==="final"?`Final, ${b.wins[0]} to ${b.wins[1]}`:"Death match"}</span><button data-act="vsskip">New song</button></div>${side(1)}</div>`},
@@ -181,7 +192,7 @@ function countdown(label,then){
 function startTurn(){
   const g=S.g,p=who(g),song=drawSong(g),choices=choicesFor(BY[song],LIB,p.answers,g.decoys[song]);
   go("play",{song,choices});
-  sound=Synth.play(BY[song],{from:"random",sec:p.clip});S.t0=performance.now()+60;
+  sound=Synth.play(BY[song],{from:levelPart(),sec:p.clip});S.t0=performance.now()+60;
   const step=()=>{const ms=performance.now()-S.t0;if(ms>=RULES.limitMs)return answer(null);
     $("#pts").textContent=points(true,Math.max(0,ms));$("#bar").style.transform=`scaleX(${1-Math.max(0,ms)/RULES.limitMs})`;raf=requestAnimationFrame(step)};
   raf=requestAnimationFrame(step);
@@ -197,7 +208,7 @@ function freeTurn(){
   Synth.unlock();go("type",{live:false});$("#guess").focus();Synth.blip("tick");
   [2,1].forEach((n,k)=>later(()=>{$("#pts").textContent=n;Synth.blip("tick")},(k+1)*700));
   later(()=>{const g=S.g,p=who(g),song=drawSong(g);S.song=song;S.live=true;$("#guess").value="";$("#hint").textContent="What is it?";
-    sound=Synth.play(BY[song],{from:"random",sec:p.clip});S.t0=performance.now()+60;
+    sound=Synth.play(BY[song],{from:levelPart(),sec:p.clip});S.t0=performance.now()+60;
     const step=()=>{const ms=Math.max(0,performance.now()-S.t0);if(ms>=RULES.freeLimitMs)return freeAnswer();
       $("#pts").textContent=freeStake(ms);$("#bar").style.transform=`scaleX(${1-ms/RULES.freeLimitMs})`;raf=requestAnimationFrame(step)};
     raf=requestAnimationFrame(step)},2100);
@@ -212,7 +223,7 @@ function freeAnswer(){
 function startVs(){
   const g=S.g,b=S.b,song=drawSong(g),fin=b.stage==="final";
   go("vs",{song,choices:choicesFor(BY[song],LIB,4,g.decoys[song]),d:{out:[false,false],winner:null}});
-  sound=Synth.play(BY[song],fin?{from:"random",sec:g.clip0}:{});S.t0=performance.now()+60;
+  sound=Synth.play(BY[song],fin?{from:levelPart(),sec:g.clip0}:{});S.t0=performance.now()+60;
   if(fin)later(()=>endVs(null),RULES.limitMs);
 }
 function endVs(w){
@@ -244,7 +255,7 @@ const A={
   gall(){setup.genres=[];setup.random=false;draw()},roll(){setup.random=true;setup.genres=shuffle(GENRES).slice(0,1);draw()},hide(){setup.hide=!setup.hide;draw()},
   clip(v){setup.clip=Math.min(6,Math.max(.5,Math.round((setup.clip+v*.5)*10)/10));draw()},per(v){setup.perRound=Math.min(6,Math.max(1,setup.perRound+ +v));draw()},
   ai:askClaude,clearai(){ai=null;draw()},start(){newMatch()},
-  play(){countdown(who(S.g).name+", listen closely",startTurn)},pick:answer,free(){setup.free=!setup.free;draw()},freeball:freeTurn,
+  play(){countdown(who(S.g).name+", listen closely",startTurn)},pick:answer,free(){setup.free=!setup.free;draw()},level(v){setup.level=v;draw()},freeball:freeTurn,
   allow(){const r=S.res;if(r.ok||!r.said)return;r.pts=overrule(S.g,r.ms);r.ok=true;draw();Synth.blip("yes")},
   hear(){if(sound){sound.stop();sound=null}else{Synth.unlock();sound=Synth.play(BY[S.song])}draw()},
   next(){if(S.last)go("round",{end:endRound(S.g)});else go("ready")},
@@ -266,7 +277,12 @@ const A={
 };
 // The endRound call after round 3 moves straight to the standings.
 const next0=A.next;A.next=()=>{if(S.last&&S.g.round===RULES.regularRounds){endRound(S.g);go("stand")}else next0()};
-document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b||b.disabled||b.dataset.act==="vspick")return;A[b.dataset.act](b.dataset.v,b.dataset.k);save()});
+// Press and hold a difficulty level to read about it. Letting go doesn't choose it.
+document.addEventListener("pointerdown",e=>{held=false;clearTimeout(holdTimer);const b=e.target.closest('[data-act="level"]');if(!b)return;
+  holdTimer=setTimeout(()=>{held=true;const l=LEVELS[b.dataset.v],h=$("#lvhelp");if(h)h.innerHTML=`<b>${l[0]}: ${l[1].toLowerCase()}.</b> ${l[2]}`},350)});
+["pointerup","pointercancel"].forEach(t=>document.addEventListener(t,()=>clearTimeout(holdTimer)));
+document.addEventListener("contextmenu",e=>{if(e.target.closest('[data-act="level"]'))e.preventDefault()});
+document.addEventListener("click",e=>{if(held){held=false;return}const b=e.target.closest("[data-act]");if(!b||b.disabled||b.dataset.act==="vspick")return;A[b.dataset.act](b.dataset.v,b.dataset.k);save()});
 // Head-to-head picks fire on touch-down, so two people can press at once.
 document.addEventListener("pointerdown",e=>{const b=e.target.closest('[data-act="vspick"]');if(b&&!b.disabled)A.vspick(b.dataset.v,b.dataset.k)});
 document.addEventListener("keydown",e=>{const b=e.target.closest&&e.target.closest('[data-act="vspick"]');if(b&&!b.disabled&&(e.key==="Enter"||e.key===" ")){e.preventDefault();A.vspick(b.dataset.v,b.dataset.k)}});

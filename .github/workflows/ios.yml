@@ -55,6 +55,15 @@ jobs:
             tail -30 ui.log
           done
           exit 1
+      - name: Build for a real iPhone
+        run: |
+          set -o pipefail
+          xcodebuild build -project NameThatTune.xcodeproj -target NameThatTune -configuration Release -sdk iphoneos SYMROOT="$PWD/build/phone" CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO > phone.log 2>&1 || { grep -E "error:" phone.log | sort -u | head -9 | sed -E 's/^/::error::/'; exit 1; }
+          mkdir Payload && cp -R build/phone/Release-iphoneos/NameThatTune.app Payload/ && zip -qry NameThatTune.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NameThatTune-unsigned-ipa
+          path: ios/NameThatTune.ipa
       - name: Print screenshots
         if: always()
         run: |

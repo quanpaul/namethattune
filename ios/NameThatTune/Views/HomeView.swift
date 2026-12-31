@@ -44,6 +44,11 @@ struct HomeView: View {
                         Text("59 old melodies, no subscription needed. Genres and eras come with Apple Music.").font(.subheadline).foregroundStyle(Color.soft)
                     }
                 }
+                Card(title: "Difficulty") {
+                    DifficultyPicker(level: $m.setup.difficulty)
+                    Text(m.setup.difficulty.headline).bold() + Text(". Press and hold a level to see what it means.").foregroundStyle(Color.soft)
+                    if !m.setup.realSongs, m.setup.difficulty == .easy { Text("These old melodies open with their best known line, so Easy and Medium sound the same here.").font(.subheadline).foregroundStyle(Color.soft) }
+                }
                 Card {
                     Stepper(value: $m.setup.clip, in: 0.5...6, step: 0.5) { row("Clip length", m.setup.clip.clipText) }
                     Stepper(value: $m.setup.perRound, in: 1...6) { row("Songs each per round", "\(m.setup.perRound)") }
@@ -93,6 +98,34 @@ struct HomeView: View {
                     Button(x) { m.setup.random = false; on.wrappedValue = GenreChoice.toggle(x, in: on.wrappedValue) }.buttonStyle(Chip(on: on.wrappedValue.contains(x)))
                         .accessibilityAddTraits(on.wrappedValue.contains(x) ? .isSelected : [])
                 }
+            }
+        }
+    }
+}
+
+/// Tap to choose a level, press and hold to read about it.
+struct DifficultyPicker: View {
+    @Binding var level: Difficulty
+    @State private var reading: Difficulty?
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(Difficulty.allCases, id: \.self) { d in
+                Text(d.rawValue).font(.callout.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.6)
+                    .foregroundStyle(level == d ? .white : Color.ink).padding(.horizontal, 4).frame(maxWidth: .infinity, minHeight: 44)
+                    .background(level == d ? Color.ink : .white, in: .capsule).overlay(Capsule().stroke(level == d ? Color.ink : .line, lineWidth: 2))
+                    .contentShape(.capsule)
+                    .onTapGesture { level = d }
+                    .onLongPressGesture(minimumDuration: 0.35) { UIImpactFeedbackGenerator(style: .medium).impactOccurred(); reading = d }
+                    .popover(isPresented: Binding(get: { reading == d }, set: { if !$0 { reading = nil } })) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("\(d.rawValue): \(d.headline.lowercased())").font(.headline)
+                            Text(d.explanation).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("explanation")
+                        }
+                        .foregroundStyle(Color.ink).frame(width: 270, alignment: .leading).padding(18)
+                        .presentationCompactAdaptation(.popover).presentationBackground(Color.card)
+                    }
+                    .accessibilityElement().accessibilityLabel(d.rawValue).accessibilityHint(d.explanation)
+                    .accessibilityAddTraits(level == d ? [.isButton, .isSelected] : .isButton).accessibilityAction { level = d }
             }
         }
     }

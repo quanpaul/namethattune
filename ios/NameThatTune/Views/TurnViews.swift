@@ -14,7 +14,7 @@ struct ReadyView: View {
             Spacer()
             VStack(alignment: .leading, spacing: 2) { Text("Pass the phone to"); Text(p.name).font(.title(46)) }
             HStack(spacing: 8) { fact(p.clip.clipText, "of music"); fact("\(p.answers)", "answers"); fact(p.score.formatted(), "points") }
-            Text("The clip can start anywhere in the song. Points drop every moment you wait.").foregroundStyle(Color.soft)
+            Text("\(m.setup.difficulty.clipNote) Points drop every moment you wait.").foregroundStyle(Color.soft)
             Spacer()
         } actions: {
             Button { m.playPick() } label: {
@@ -121,6 +121,7 @@ struct RevealView: View {
                     Text(verdict(o)).font(.headline).foregroundStyle(o.right ? Color.good : .bad)
                     Text(t.title).font(.title(36)).minimumScaleFactor(0.6)
                     Text(t.detail).foregroundStyle(Color.soft)
+                    if m.missedChorus { Text("This song's chorus isn't known yet, so it played from the start.").font(.subheadline).foregroundStyle(Color.soft) }
                 }
                 Card {
                     Text(o.points.signed).font(.title(42)).accessibilityIdentifier("points")

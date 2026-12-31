@@ -17,15 +17,19 @@ final class MyMusic: MusicSource {
         }
         var seen = Set<String>()
         items = [:]
-        var tunes: [Tune] = []
+        var tunes: [Tune] = [], timed: [Tune] = []
         for item in (MPMediaQuery.songs().items ?? []).shuffled() {
             guard let title = item.title, !title.isEmpty, item.mediaType.contains(.music), item.playbackDuration > 45 else { continue }
-            let t = Tune(id: Self.prefix + String(item.persistentID), title: Tune.cleanTitle(title), artist: item.artist ?? item.albumArtist ?? "", genre: item.genre ?? "", year: Self.year(item))
+            let t = Tune(id: Self.prefix + String(item.persistentID), title: Tune.cleanTitle(title), artist: item.artist ?? item.albumArtist ?? "", genre: item.genre ?? "", year: Self.year(item),
+                         chorus: ChorusTimes.shared.start(title: title, artist: item.artist ?? item.albumArtist ?? "", length: item.playbackDuration))
             guard Self.fits(t, mix), seen.insert(Matching.key(t.title)).inserted else { continue }
             items[t.id] = item
             tunes.append(t)
-            if tunes.count == 300 { break }
+            if t.chorus != nil { timed.append(t) }
+            // Easy looks through the whole library for songs with a known chorus.
+            if mix.needsChorus ? timed.count == 150 : tunes.count == 300 { break }
         }
+        if mix.needsChorus { tunes = timed.count >= SongMix.enough ? timed : Array((timed + tunes.filter { $0.chorus == nil }).prefix(300)) }
         guard tunes.count >= 8 else {
             let what = mix.genres.isEmpty && mix.eras.isEmpty ? "Your library has" : "Your library has only"
             throw MusicError("\(what) \(tunes.count) songs that fit. The game needs 8. Try more genres and eras, or add Apple Music hits.", tooFew: true)
@@ -75,11 +79,11 @@ final class MyMusic: MusicSource {
         ready = tune.id
     }
 
-    func play(_ tune: Tune, clip: Double?, fromStart: Bool) async throws {
+    func play(_ tune: Tune, clip: Double?, part: SongPart) async throws -> SongPart {
         ending?.cancel()
         try await prepare(tune)
         guard let item = items[tune.id] else { throw MusicError("That song is no longer in the library.") }
-        let from = fromStart ? 0 : Double.random(in: 0.1...0.7) * max(0, item.playbackDuration - (clip ?? 0))
+        let (from, played) = part.place(length: item.playbackDuration, clip: clip, chorus: tune.chorus)
         player.currentPlaybackTime = from
         player.play()
         let asked = Date()
@@ -87,11 +91,12 @@ final class MyMusic: MusicSource {
             if Date().timeIntervalSince(asked) > 5 { stop(); ready = nil; throw MusicError("“\(tune.title)” wouldn't play.") }
             try await Task.sleep(for: .milliseconds(10))
         }
-        guard let clip else { return }
+        guard let clip else { return played }
         ending = Task { [weak self] in
             try? await Task.sleep(for: .seconds(clip), tolerance: .zero)
             if !Task.isCancelled { self?.player.pause() }
         }
+        return played
     }
 
     func stop() {
@@ -117,6 +122,6 @@ final class MixedMusic: MusicSource {
     private func home(of t: Tune) -> MusicSource { t.id.hasPrefix(MyMusic.prefix) ? mine : hits }
     func lookalikes(for tune: Tune, in pool: [Tune]) async -> [Tune] { await home(of: tune).lookalikes(for: tune, in: pool) }
     func prepare(_ tune: Tune) async throws { try await home(of: tune).prepare(tune) }
-    func play(_ tune: Tune, clip: Double?, fromStart: Bool) async throws { try await home(of: tune).play(tune, clip: clip, fromStart: fromStart) }
+    func play(_ tune: Tune, clip: Double?, part: SongPart) async throws -> SongPart { try await home(of: tune).play(tune, clip: clip, part: part) }
     func stop() { hits.stop(); mine.stop() }
 }

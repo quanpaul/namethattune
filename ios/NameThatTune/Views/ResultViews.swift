@@ -91,7 +91,7 @@ struct MatchReadyView: View {
                     Text("\(m.name(x.pair[0])) against \(m.name(x.pair[1]))").font(.title(38))
                 }
                 Card {
-                    Text((final ? "Normal rules: a \(m.game.clip.clipText) clip from anywhere in the song. First to \(Rules.finalWins) takes the crown."
+                    Text((final ? "Normal rules: a \(m.game.clip.clipText) clip. \(m.setup.difficulty.clipNote) First to \(Rules.finalWins) takes the crown."
                                 : "The song starts at the beginning and keeps playing until someone names it. One song decides it.") + " A wrong pick locks you out of that song.")
                     if final { Text("\(x.wins[0]) to \(x.wins[1])").font(.title(36)) }
                 }

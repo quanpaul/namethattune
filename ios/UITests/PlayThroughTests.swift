@@ -14,6 +14,10 @@ final class PlayThroughTests: XCTestCase {
         continueAfterFailure = false
         app.launchArguments = ["-uitest"]; app.launch()
         shot("01-home"); app.swipeUp(); shot("02-home-lower")
+        app.buttons["Easy"].press(forDuration: 1); XCTAssertTrue(app.staticTexts["explanation"].waitForExistence(timeout: 5)); shot("02-difficulty-help")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap(); XCTAssertTrue(app.staticTexts["explanation"].waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Easy"].isSelected, "holding a level only explains it")
+        app.buttons["Expert"].tap(); XCTAssertTrue(app.buttons["Expert"].isSelected); shot("02-expert")
         app.buttons["Apple Music"].tap(); app.buttons["80s"].tap(); shot("02-genres"); app.buttons["Rock"].tap()
         app.buttons["My library"].tap(); shot("02-library"); app.buttons["Built-in tunes"].tap()
         app.buttons["random"].tap(); shot("02-random")

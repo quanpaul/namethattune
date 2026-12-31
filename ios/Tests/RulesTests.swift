@@ -121,10 +121,41 @@ final class RulesTests: XCTestCase {
     func testEveryTuneMakesSound() throws {
         let scores = try JSONDecoder().decode([BuiltInTunes.Score].self, from: Data(contentsOf: Bundle(for: GameModel.self).url(forResource: "songs", withExtension: "json")!))
         for s in scores {
-            let x = Synth.render(s, clip: 1, fromStart: false)
+            let x = Synth.render(s, clip: 1, part: .random)
             XCTAssertEqual(x.count, Int(Synth.rate))
             let rms = sqrt(x.reduce(0) { $0 + $1 * $1 } / Float(x.count))
             XCTAssertGreaterThan(rms, 0.03, s.id); XCTAssertLessThanOrEqual(x.map(abs).max()!, 1, s.id)
+            let end = Synth.render(s, clip: 1, part: .ending)
+            XCTAssertGreaterThan(end.map(abs).max()!, 0.05, s.id)
         }
+    }
+    func testDifficultyPicksThePart() {
+        for _ in 0..<200 {
+            let hard = SongPart.random.place(length: 200, clip: 2, chorus: 50)
+            XCTAssertTrue((19...140).contains(hard.seconds))
+            let end = SongPart.ending.place(length: 200, clip: 6, chorus: 50)
+            XCTAssertTrue((172...188).contains(end.seconds))
+            XCTAssertLessThanOrEqual(SongPart.ending.place(length: 50, clip: 6, chorus: nil).seconds, 38)
+        }
+        XCTAssertEqual(SongPart.start.place(length: 200, clip: 2, chorus: 50).seconds, 0)
+        var easy = SongPart.chorus.place(length: 200, clip: 2, chorus: 50); XCTAssertEqual(easy.seconds, 50); XCTAssertEqual(easy.part, .chorus)
+        easy = SongPart.chorus.place(length: 200, clip: 2, chorus: nil); XCTAssertEqual(easy.seconds, 0); XCTAssertEqual(easy.part, .start)
+        XCTAssertEqual(Setup().difficulty, .hard)
+    }
+    func testChorusTimes() {
+        let c = ChorusTimes.shared
+        XCTAssertGreaterThan(c.songs.count, 1900); XCTAssertGreaterThan(c.songs.values.filter(\.sure).count, 1200)
+        XCTAssertTrue(c.songs.values.allSatisfy { $0.start >= 0 && $0.start < $0.length - 6 })
+        // Store titles carry extra words, and another cut of the song has its chorus elsewhere.
+        XCTAssertEqual(c.start(title: "Livin' On a Prayer (Remastered)", artist: "Bon Jovi", length: 249) ?? 0, 97, accuracy: 3)
+        XCTAssertNil(c.start(title: "Livin' On a Prayer", artist: "Bon Jovi", length: 300)); XCTAssertNil(c.start(title: "Song Nobody Charted", artist: "Nobody", length: 200))
+        for g in GenreChoice.all.map(\.name) {
+            for e in AppleMusic.eras.map(\.name) {
+                let mix = SongMix(genres: [g], eras: [e]), easy = SongMix(genres: [g], eras: [e], needsChorus: true)
+                XCTAssertGreaterThanOrEqual(HitList.shared.deal(easy, count: 48).count, min(SongMix.enough, HitList.shared.deal(mix, count: 48).count), "\(g) \(e)")
+            }
+        }
+        let easy = HitList.shared.deal(SongMix(eras: ["80s"], needsChorus: true), count: 48)
+        XCTAssertEqual(easy.count, 48); XCTAssertTrue(easy.allSatisfy { c.entry($0.title, $0.artist)?.sure == true })
     }
 }
