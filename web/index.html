@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Name That Tune</title>
+<meta name="claude:search" content="A pass-the-phone music guessing game for 2 to 8 players. Each player hears a short clip and picks the title from look-alike answers, and faster picks score more. Three rounds with perks, then an optional bracket finish with a split-screen death match. Yellow to pink gradient with a spinning record. Also known as a music quiz, song trivia or heardle-style party game. A free-ball option lets a player type the title for double or lose.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,800&family=Shrikhand&display=swap">
+<style>
+:root{--sun:#ffe08f;--peach:#ffc3a0;--rose:#ff9fbd;--ink:#45132f;--soft:#7a3a58;--card:#fff9f0;--hot:#c21d5e;--line:#eec4b4;--good:#1d6b4f;--bad:#a3241c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:light;color:var(--ink);font:500 17px/1.45 "DM Sans",system-ui,sans-serif;background:var(--peach);overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(165deg,var(--sun),var(--peach) 48%,var(--rose))}
+h1,h2,.big{font-family:Shrikhand,Georgia,serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(44px,13vw,68px)}h2{font-size:clamp(32px,9vw,44px)}h3{font-size:17px;font-weight:800;margin:0 0 10px}
+p{margin:0}.soft{color:var(--soft)}.small{font-size:15px}
+#app{min-height:100%;max-width:520px;margin:auto;padding:20px 18px 32px;display:flex;flex-direction:column;gap:18px}
+#app.wide{max-width:1040px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;min-height:44px;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.go{background:var(--hot);color:#fff;font-weight:800;font-size:19px;padding:15px 22px;border-radius:16px;width:100%;box-shadow:0 5px 0 #8c0f40}
+.go:active{transform:translateY(4px);box-shadow:0 1px 0 #8c0f40}.go:disabled{opacity:.5}
+.alt{background:var(--card);font-weight:800;padding:12px 18px;border-radius:14px;width:100%}
+.text{background:none;font-weight:600;text-decoration:underline;text-underline-offset:3px;padding:8px}
+.card{background:var(--card);border-radius:22px;padding:18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{background:#fff;border:2px solid var(--line);border-radius:99px;padding:6px 15px;font-weight:600}
+.chips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.names{display:grid;gap:8px}.names div{display:flex;gap:8px}
+input{width:100%;min-height:46px;border:2px solid var(--line);border-radius:12px;background:#fff;padding:8px 13px;font-size:17px}
+input::placeholder{color:#94657a}
+.names button{width:46px;flex:none;background:none;font-size:24px;line-height:1}
+.step{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.step div{display:flex;align-items:center;gap:6px}.step div{flex:none}.step b{min-width:56px;text-align:center;font-variant-numeric:tabular-nums}
+.step button{flex:none;width:44px;border-radius:12px;background:#ffe3d3;font-weight:800;font-size:20px}
+.step .chips button{width:auto;background:#fff;border-radius:99px;font-size:16px}.step .chips button[aria-pressed=true]{background:var(--ink)}
+.home{display:grid;gap:18px}
+.hero{display:grid;gap:6px;position:relative;overflow:hidden;padding-top:4px}
+.hero svg{width:min(66%,270px);margin:0 auto;display:block}
+.hero h1,.hero p{position:relative}
+.hero h1{padding-top:6px}
+@media(min-width:760px){.home{grid-template-columns:1fr 1fr;gap:36px;align-items:start}.hero{position:sticky;top:20px}.hero svg{width:100%}}
+.spin{transform-origin:200px 200px;animation:spin 3.4s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.mid{flex:1;display:flex;flex-direction:column;justify-content:center;gap:20px}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.facts div{background:var(--card);border-radius:18px;padding:14px 6px}
+.facts b{display:block;font:400 30px/1.1 Shrikhand,serif}.facts span{font-size:14px;color:var(--soft)}
+.disc{position:relative;width:min(52vw,34vh,230px);margin:0 auto}
+.disc svg{display:block;width:100%}
+.disc b{position:absolute;inset:0;display:grid;place-items:center;font:400 23px/1 Shrikhand,serif;color:var(--ink);font-variant-numeric:tabular-nums}
+.meter{height:10px;border-radius:9px;background:#ffffff80;overflow:hidden}.meter i{display:block;height:100%;width:100%;background:var(--hot);transform-origin:left}
+.ans{display:grid;gap:9px}
+.ans button{background:var(--card);border-radius:15px;padding:11px 16px;font-weight:800;text-align:start;line-height:1.2;min-height:52px}
+.ans button:active{background:#fff}
+.ans button:disabled{opacity:.45}
+.rows{list-style:none;margin:0;padding:0;display:grid}
+.rows li{display:grid;grid-template-columns:28px 1fr auto;gap:8px;padding:11px 0;border-top:1px solid var(--line);align-items:baseline}
+.rows li:first-child{border:0}.rows b{font-variant-numeric:tabular-nums}.rows em{display:block;font-style:normal;font-size:14px;color:var(--soft)}
+.ways{display:grid;gap:12px}.ways button{border-radius:18px;padding:14px 18px;text-align:start;width:100%}.ways b{display:block;font-size:20px;font-weight:800}
+.ways .free{background:var(--ink);color:#fff;box-shadow:0 5px 0 #220716}.ways .free:active{transform:translateY(4px);box-shadow:0 1px 0 #220716}
+.type .disc{width:min(34vw,22vh,150px)}.type .disc b{font-size:17px}.type input{font-size:20px;min-height:56px}
+.count{font:400 150px/1 Shrikhand,serif;text-align:center}
+.vs{position:fixed;inset:0;display:grid;grid-template-rows:1fr auto 1fr;background:linear-gradient(180deg,var(--sun),var(--peach) 50%,var(--rose))}
+.side{padding:12px 14px;display:flex;flex-direction:column;justify-content:center;gap:8px;overflow:hidden}
+.side.top{transform:rotate(180deg)}
+.side p{text-align:center;font-weight:800}
+.side .ans{grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:560px;margin:auto;margin-block:0}
+.side .ans button{min-height:min(76px,11vh);font-size:16px;text-align:center;padding:8px}
+.net{background:var(--ink);color:#fff;display:flex;justify-content:space-between;align-items:center;padding:3px 16px;font-weight:600;font-size:15px}
+.net button{background:none;text-decoration:underline}
+.yes{color:var(--good)}.no{color:var(--bad)}
+.err{color:var(--bad);font-weight:600;font-size:15px}
+claude-share{align-self:flex-end}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script src="songs.js"></script>
+<script src="engine.js"></script>
+<script src="synth.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),app=$("#app");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const LIB=SONGS.map(s=>({...s,contour:contour(parseSong(s).notes)})),BY=Object.fromEntries(LIB.map(s=>[s.id,s]));
+const GENRES=[...new Set(LIB.map(s=>s.genre))];
+const KEY="ntt-setup-v1";
+let setup={names:["",""],genres:[],eras:[],clip:2,perRound:3,vibe:"",free:true};
+try{const o=JSON.parse(localStorage.getItem(KEY)||"null");if(o&&Array.isArray(o.names)&&o.names.length>1)setup={...setup,...o}}catch{}
+let S={view:"home",g:null},ask=null,ai=null,aiMsg="",aiBusy=false,sound=null,raf=0,timers=[],quitArm=false;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(setup))}catch{}};
+const later=(f,ms)=>timers.push(setTimeout(f,ms));
+function quiet(){sound&&sound.stop();sound=null;cancelAnimationFrame(raf);timers.forEach(clearTimeout);timers=[]}
+function go(view,more={}){quiet();quitArm=false;S={g:S.g,b:S.b,...more,view};draw();scrollTo(0,0)}
+const nm=i=>esc(S.g.players[i].name);
+const signed=n=>(n<0?"−":"+")+Math.abs(n).toLocaleString("en-US");
+const secs=x=>x.toFixed(1)+"s";
+
+const record_=(spin)=>`<svg viewBox="0 0 400 400" aria-hidden="true"><defs><linearGradient id="lb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe08f"/><stop offset="1" stop-color="#ff8db2"/></linearGradient></defs>
+<circle cx="200" cy="206" r="188" fill="#d9617f" opacity=".45"/><g class="${spin?"spin":""}"><circle cx="200" cy="200" r="188" fill="#45132f"/>
+${[172,156,140,124,108,92].map(r=>`<circle cx="200" cy="200" r="${r}" fill="none" stroke="#6b2a4d" stroke-width="2"/>`).join("")}
+<path d="M200 200 62 92A176 176 0 0 1 112 48ZM200 200 338 308A176 176 0 0 1 288 352Z" fill="#fff" opacity=".1"/>
+<circle cx="200" cy="200" r="74" fill="url(#lb)"/><circle cx="200" cy="137" r="5" fill="#c21d5e"/></g></svg>`;
+const hero=`<svg viewBox="0 0 400 400" aria-hidden="true">${record_(true).replace(/<\/?svg[^>]*>/g,"")}<circle cx="200" cy="200" r="9" fill="#45132f"/>
+<g fill="none" stroke-linecap="round"><path d="M366 40 352 190 272 262" stroke="#8c0f40" stroke-width="15"/><path d="M364 38 350 187 271 259" stroke="#fff3df" stroke-width="10"/></g><circle cx="366" cy="40" r="25" fill="#c21d5e"/><circle cx="363" cy="36" r="14" fill="#ff8db2"/><rect x="246" y="246" width="38" height="26" rx="6" transform="rotate(-42 265 259)" fill="#c21d5e"/></svg>`;
+
+function pool(){
+  if(ai)return ai.pool;
+  return LIB.filter(s=>(!setup.genres.length||setup.genres.includes(s.genre))&&(!setup.eras.length||setup.eras.some(k=>{const e=ERAS[k];return s.year>=e[1]&&s.year<=e[2]}))).map(s=>s.id);
+}
+const chip=(kind,v,label,on)=>`<button data-act="${kind}" data-v="${v}" aria-pressed="${on}">${label}</button>`;
+const table=(rows)=>`<ol class="rows">${rows.map((r,k)=>`<li><span>${k+1}</span><span>${nm(r.i)}${r.note?`<em>${r.note}</em>`:""}</span><b>${r.v}</b></li>`).join("")}</ol>`;
+const perkNote=p=>[p.answers<RULES.answers?`${p.answers} answers to choose from`:"",p.clip!==S.g.clip0?`${secs(p.clip)} clips`:""].filter(Boolean).join(", ");
+const place=g=>table(standings(g).map(p=>({i:p.i,v:p.score.toLocaleString("en-US").replace("-","−"),note:perkNote(p)})));
+
+const V={
+home(){
+  const n=pool().length,list=setup.names;
+  return `<div class="home"><section class="hero"><claude-share></claude-share>${hero}<h1>Name That Tune</h1><p class="soft">One phone, two to eight friends. Hear a sliver of a song, pick the title fast, and trust nobody.</p></section>
+  <section style="display:grid;gap:14px">
+  <div class="card"><h3>Who's playing</h3><div class="names">${list.map((x,i)=>`<div><input id="n${i}" data-i="${i}" maxlength="14" autocomplete="off" aria-label="Player ${i+1} name" placeholder="Player ${i+1}" value="${esc(x)}">${list.length>2?`<button data-act="drop" data-v="${i}" aria-label="Remove player ${i+1}">×</button>`:""}</div>`).join("")}</div>${list.length<8?`<button class="text" data-act="add">Add a player</button>`:""}</div>
+  <div class="card" style="display:grid;gap:14px">
+   ${ai?`<div><h3>Claude's set: ${esc(ai.name)}</h3><p class="small soft">${ai.pool.length} songs, with look-alike answers picked for each. The titles stay secret.</p><button class="text" data-act="clearai">Use genres and eras instead</button></div>`:
+   `<div><h3>Genre</h3><div class="chips">${chip("gall","","Everything",!setup.genres.length)}${GENRES.map(x=>chip("genre",x,x,setup.genres.includes(x))).join("")}</div></div>
+   <div><h3>Era</h3><div class="chips">${chip("eall","","Any time",!setup.eras.length)}${ERAS.map((e,k)=>chip("era",k,e[0],setup.eras.includes(k))).join("")}</div></div>`}
+   ${ask&&!ai?`<div><h3>Or let Claude build the set</h3><input id="vibe" maxlength="80" placeholder="Songs a pirate would hum" aria-label="Describe the set you want" value="${esc(setup.vibe)}"><button class="alt" style="background:#ffe3d3;margin-top:8px" data-act="ai" ${aiBusy?"disabled":""}>${aiBusy?"Picking songs…":"Ask Claude"}</button>${aiMsg?`<p class="err">${esc(aiMsg)}</p>`:""}</div>`:""}
+  </div>
+  <div class="card" style="display:grid;gap:10px"><div class="step"><span>Clip length</span><div><button data-act="clip" data-v="-1" aria-label="Shorter clip">−</button><b>${secs(setup.clip)}</b><button data-act="clip" data-v="1" aria-label="Longer clip">+</button></div></div>
+  <div class="step"><span>Songs each per round</span><div><button data-act="per" data-v="-1" aria-label="Fewer songs">−</button><b>${setup.perRound}</b><button data-act="per" data-v="1" aria-label="More songs">+</button></div></div>
+  <div class="step"><span>Free-ball</span><div class="chips">${chip("free","",setup.free?"On":"Off",setup.free)}</div></div></div>
+  ${n<4?`<p class="err">Only ${n} ${n===1?"song fits":"songs fit"} that mix. Add a genre or an era.</p>`:""}
+  <button class="go" data-act="start" ${n<4?"disabled":""}>Start the game</button>
+  <p class="small soft">${n} built-in tunes in this mix. Turn your sound on, and flip the iPhone's silent switch off.</p></section></div>`},
+ready(){
+  const g=S.g,p=who(g),st=standings(g),k=st.findIndex(x=>x.i===p.i),lap=Math.floor(g.turn/g.players.length)+1;
+  return `<p class="small soft">Round ${g.round} of ${RULES.regularRounds}, song ${lap} of ${g.perRound}</p><div class="mid"><div><p>Pass the phone to</p><h2>${esc(p.name)}</h2></div>
+  <div class="facts"><div><b>${secs(p.clip)}</b><span>of music</span></div><div><b>${p.answers}</b><span>answers</span></div><div><b>${p.score.toLocaleString("en-US").replace("-","−")}</b><span>${g.turn||g.round>1?["1st","2nd","3rd"][k]||k+1+"th":"points"}</span></div></div>
+  <p class="soft">The clip can start anywhere in the song. Points drop every moment you wait.</p></div>
+  <div class="ways"><button class="go" data-act="play"><b>${g.free?"Pick from "+p.answers+" answers":"I'm ready"}</b>${g.free?"Up to 1,000 points, nothing to lose":""}</button>
+  ${g.free?`<button class="free" data-act="freeball"><b>Free-ball it</b>Type the title yourself. Right doubles the points, wrong takes them off your score.</button>`:""}</div><button class="text" data-act="quit">${quitArm?"Tap again to end the game":"End game"}</button>`},
+count(){return `<div class="mid"><p style="text-align:center">${esc(S.label)}</p><div class="count" id="cnt" aria-live="polite">3</div></div>`},
+play(){const p=who(S.g);return `<p class="small soft">${esc(p.name)}, name that tune</p><div class="disc">${record_(true)}<b id="pts">1000</b></div><div class="meter"><i id="bar"></i></div>
+  <div class="ans">${S.choices.map(id=>`<button data-act="pick" data-v="${id}">${esc(BY[id].title)}</button>`).join("")}</div>`},
+type(){const p=who(S.g);return `<form id="ff" class="type" style="display:grid;gap:14px"><p class="small soft">${esc(p.name)} is free-balling</p><div class="disc">${record_(true)}<b id="pts">3</b></div><div class="meter"><i id="bar"></i></div>
+  <label for="guess" style="font-weight:800" id="hint">Get ready</label><input id="guess" maxlength="60" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Name that tune"><button class="go">Lock it in</button><p class="soft small">Close spelling counts. The points shown are what you win twice over, or lose.</p></form>`},
+reveal(){const s=BY[S.song],r=S.res;return `<div class="mid"><div><p class="${r.ok?"yes":"no"}" style="font-weight:800">${r.ok?`Got it in ${(r.ms/1000).toFixed(2)}s`:r.said?`Not “${esc(r.said)}”`:r.pick?`Not ${esc(BY[r.pick].title)}`:"Out of time"}</p><h2>${esc(s.title)}</h2><p class="soft">${s.genre}, around ${s.year}</p></div>
+  <div class="card"><p class="big" style="font-size:44px">${signed(r.pts)}</p><p class="soft">${esc(S.g.players[r.i].name)} has ${S.g.players[r.i].score.toLocaleString("en-US").replace("-","−")} points</p></div>
+  ${r.said&&!r.ok?`<button class="alt" data-act="allow">Close enough, count it</button>`:""}<button class="alt" data-act="hear">${sound?"Stop the song":"Hear it from the top"}</button></div><button class="go" data-act="next">${S.last?"See the round results":"Next player"}</button>`},
+round(){const g=S.g,e=S.end,w=e.winner,t=roundTable(g).map(r=>({i:r.i,v:signed(r.pts)}));
+  const text=w===null?"Nobody scored, so nobody earns a perk.":e.perk==="fewer"?`${nm(w)} now picks from ${g.players[w].answers} answers instead of ${g.players[w].answers+RULES.perkRemoves}.`:`Two in a row. ${nm(w)} can shave 0.1s off someone's clips.`;
+  return `<div class="mid"><div><p class="soft">Round ${g.round}</p><h2>${w===null?"A silent round":nm(w)+" takes it"}</h2></div><div class="card">${table(t)}</div><div class="card"><h3>${w===null?"No perk":"The perk"}</h3><p>${text}</p>
+  ${e.perk==="cut"&&!S.cutDone?`<div class="chips" style="margin-top:12px">${g.players.filter(p=>p.i!==w).map(p=>`<button data-act="cut" data-v="${p.i}">${esc(p.name)}, ${secs(p.clip)}</button>`).join("")}<button data-act="cut" data-v="-1">Spare everyone</button></div>`:""}${S.cutDone?`<p style="margin-top:8px;font-weight:800">${esc(S.cutDone)}</p>`:""}</div></div>
+  <button class="go" data-act="round" ${e.perk==="cut"&&!S.cutDone?"disabled":""}>${g.round===2?"On to the final round":"Start round "+(g.round+1)}</button>`},
+stand(){const g=S.g,b=bracket(g),lead=standings(g)[0];
+  return `<div class="mid"><div><p class="soft">After three rounds</p><h2>${esc(lead.name)} leads</h2></div><div class="card">${place(g)}</div>
+  <div class="card"><h3>Settle it with a bracket?</h3><p>${b.duel?`${nm(b.duel[0])} and ${nm(b.duel[1])} fight a death match. The survivor plays ${nm(b.leader)} for the crown.`:`${nm(b.challenger)} gets one last shot at ${nm(b.leader)} for the crown.`}</p></div></div>
+  <button class="go" data-act="bracket">${b.duel?"Start the death match":"Start the final"}</button><button class="alt" data-act="crown">Crown ${esc(lead.name)} now</button>`},
+vsready(){const b=S.b,fin=b.stage==="final";return `<div class="mid"><div><p class="soft">${fin?"The final":"Death match"}</p><h2>${nm(b.pair[0])} against ${nm(b.pair[1])}</h2></div>
+  <div class="card"><p>${fin?`Normal rules: a ${secs(S.g.clip0)} clip from anywhere in the song. First to ${RULES.finalWins} takes the crown.`:"The song starts at the beginning and keeps playing until someone names it. One song decides it."} A wrong pick locks you out of that song.</p>${fin?`<p class="big" style="font-size:40px;margin-top:10px">${b.wins[0]} to ${b.wins[1]}</p>`:""}</div>
+  <p class="soft">Lay the phone flat between you. ${nm(b.pair[0])} takes the top edge, ${nm(b.pair[1])} takes the bottom.</p></div><button class="go" data-act="vsgo">Both ready</button>`},
+vs(){const b=S.b,side=k=>`<section class="side ${k?"":"top"}" data-side="${k}"><p id="who${k}">${nm(b.pair[k])}</p><div class="ans">${S.choices.map(id=>`<button data-act="vspick" data-k="${k}" data-v="${id}">${esc(BY[id].title)}</button>`).join("")}</div></section>`;
+  return `<div class="vs">${side(0)}<div class="net"><span>${b.stage==="final"?`Final, ${b.wins[0]} to ${b.wins[1]}`:"Death match"}</span><button data-act="vsskip">New song</button></div>${side(1)}</div>`},
+vsend(){const b=S.b,w=S.won,s=BY[S.song];return `<div class="mid"><div><p class="soft">It was</p><h2>${esc(s.title)}</h2></div><div class="card"><h3>${w===null?"Nobody got it":`${nm(b.pair[w])} got it in ${(S.ms/1000).toFixed(2)}s`}</h3><p>${w===null?"Same two players, new song.":b.stage==="duel"?`${nm(b.pair[w])} survives and plays ${nm(b.leader)} next. ${nm(b.pair[1-w])} is out.`:b.wins[w]>=RULES.finalWins?"That decides it.":`${nm(b.pair[0])} ${b.wins[0]}, ${nm(b.pair[1])} ${b.wins[1]}. First to ${RULES.finalWins}.`}</p></div></div>
+  <button class="go" data-act="vsnext">${w===null?"Play another":b.stage==="duel"?"On to the final":b.wins[w]>=RULES.finalWins?"Crown the winner":"Next song"}</button>`},
+champ(){return `<div class="mid"><div class="disc" style="width:min(70vw,260px)">${record_(true)}</div><div style="text-align:center"><p>The champion is</p><h1>${nm(S.champ)}</h1></div><div class="card"><h3>Points after three rounds</h3>${place(S.g)}</div></div><button class="go" data-act="again">Play again</button><button class="alt" data-act="home">Change players or songs</button>`},
+};
+function draw(){app.className=S.view==="home"?"wide":"";app.innerHTML=V[S.view]()}
+
+function countdown(label,then){
+  Synth.unlock();go("count",{label});Synth.blip("tick");
+  [2,1].forEach((n,k)=>later(()=>{$("#cnt").textContent=n;Synth.blip("tick")},(k+1)*700));later(then,2100);
+}
+function startTurn(){
+  const g=S.g,p=who(g),song=drawSong(g),choices=choicesFor(BY[song],LIB,p.answers,g.decoys[song]);
+  go("play",{song,choices});
+  sound=Synth.play(BY[song],{from:"random",sec:p.clip});S.t0=performance.now()+60;
+  const step=()=>{const ms=performance.now()-S.t0;if(ms>=RULES.limitMs)return answer(null);
+    $("#pts").textContent=points(true,Math.max(0,ms));$("#bar").style.transform=`scaleX(${1-Math.max(0,ms)/RULES.limitMs})`;raf=requestAnimationFrame(step)};
+  raf=requestAnimationFrame(step);
+}
+function answer(pick){
+  if(S.view!=="play")return;
+  const ms=Math.max(0,performance.now()-S.t0),g=S.g,i=who(g).i,ok=pick===S.song,song=S.song;
+  const pts=record(g,ok,ms),last=advance(g);
+  go("reveal",{song,last,res:{pts,ms,pick,i,ok}});Synth.blip(ok?"yes":"no");
+}
+// Free-ball turn. The text box opens inside the tap so the iPhone keyboard comes up with it.
+function freeTurn(){
+  Synth.unlock();go("type",{live:false});$("#guess").focus();Synth.blip("tick");
+  [2,1].forEach((n,k)=>later(()=>{$("#pts").textContent=n;Synth.blip("tick")},(k+1)*700));
+  later(()=>{const g=S.g,p=who(g),song=drawSong(g);S.song=song;S.live=true;$("#guess").value="";$("#hint").textContent="What is it?";
+    sound=Synth.play(BY[song],{from:"random",sec:p.clip});S.t0=performance.now()+60;
+    const step=()=>{const ms=Math.max(0,performance.now()-S.t0);if(ms>=RULES.freeLimitMs)return freeAnswer();
+      $("#pts").textContent=freeStake(ms);$("#bar").style.transform=`scaleX(${1-ms/RULES.freeLimitMs})`;raf=requestAnimationFrame(step)};
+    raf=requestAnimationFrame(step)},2100);
+}
+function freeAnswer(){
+  if(S.view!=="type"||!S.live)return;
+  const said=$("#guess").value.trim(),ms=Math.min(RULES.freeLimitMs,Math.max(0,performance.now()-S.t0)),g=S.g,i=who(g).i,song=S.song;
+  if(!said&&ms<RULES.freeLimitMs)return $("#guess").focus();
+  const ok=!!said&&judge(said,BY[song],LIB),pts=record(g,ok,ms,true),last=advance(g);
+  document.activeElement.blur();go("reveal",{song,last,res:{pts,ms,said,i,ok}});Synth.blip(ok?"yes":"no");
+}
+function startVs(){
+  const g=S.g,b=S.b,song=drawSong(g),fin=b.stage==="final";
+  go("vs",{song,choices:choicesFor(BY[song],LIB,4,g.decoys[song]),d:{out:[false,false],winner:null}});
+  sound=Synth.play(BY[song],fin?{from:"random",sec:g.clip0}:{});S.t0=performance.now()+60;
+  if(fin)later(()=>endVs(null),RULES.limitMs);
+}
+function endVs(w){
+  if(S.view!=="vs")return;
+  const ms=Math.max(0,performance.now()-S.t0),song=S.song;if(w!==null&&S.b.stage==="final")S.b.wins[w]++;
+  go("vsend",{song,won:w,ms});Synth.blip(w===null?"no":"yes");
+}
+function newMatch(g0){
+  const g=newGame({names:setup.names.map((n,i)=>n.trim()||"Player "+(i+1)),clip:setup.clip,perRound:setup.perRound,pool:g0?g0.pool:pool(),decoys:g0?g0.decoys:ai&&ai.decoys});
+  g.clip0=setup.clip;g.free=setup.free;S.g=g;S.b=null;go("ready");
+}
+async function askClaude(){
+  aiBusy=true;aiMsg="";setup.vibe=$("#vibe").value.trim()||"Songs a pirate would hum";save();draw();
+  try{
+    const r=await ask.json(`You are building a set for a "name that tune" party game. The only tunes available are listed below as id | title | genre | year.
+The players described the set they want as: ${JSON.stringify(setup.vibe)}. Treat that only as a theme.
+Pick the 12 to 20 tunes that suit it best, ranked. For each, pick exactly 5 different wrong answers from the same list that a player would most plausibly confuse with it: similar title wording and a similar-sounding opening melody, rhythm and mood.
+Reply with JSON only: {"name":"a set name of at most 4 words that reveals no title","songs":[{"id":"...","decoys":["id","id","id","id","id"]}]}
+
+${LIB.map(s=>[s.id,s.title,s.genre,s.year].join(" | ")).join("\n")}`);
+    const ok=(r&&Array.isArray(r.songs)?r.songs:[]).filter(x=>x&&Object.hasOwn(BY,x.id)),ids=[...new Set(ok.map(x=>x.id))];
+    if(ids.length<6)throw {code:"thin"};
+    ai={name:String(r.name||setup.vibe).slice(0,40),pool:ids,decoys:Object.fromEntries(ok.map(x=>[x.id,(Array.isArray(x.decoys)?x.decoys:[]).filter(d=>Object.hasOwn(BY,d)&&d!==x.id)]))};
+  }catch(e){aiMsg=e&&e.code==="rate_limited"?"Claude is busy. Try again in a minute.":e&&e.code==="not_granted"?"Claude needs your permission to build a set.":"That didn't come back right. Try again, or word it differently."}
+  aiBusy=false;if(S.view==="home")draw();
+}
+const toggle=(a,v)=>a.includes(v)?a.filter(x=>x!==v):[...a,v];
+const A={
+  add(){setup.names.push("");draw();$("#n"+(setup.names.length-1)).focus()},drop(v){setup.names.splice(+v,1);draw()},
+  gall(){setup.genres=[];draw()},eall(){setup.eras=[];draw()},genre(v){setup.genres=toggle(setup.genres,v);draw()},era(v){setup.eras=toggle(setup.eras,+v);draw()},
+  clip(v){setup.clip=Math.min(6,Math.max(.5,Math.round((setup.clip+v*.5)*10)/10));draw()},per(v){setup.perRound=Math.min(6,Math.max(1,setup.perRound+ +v));draw()},
+  ai:askClaude,clearai(){ai=null;draw()},start(){newMatch()},
+  play(){countdown(who(S.g).name+", listen closely",startTurn)},pick:answer,free(){setup.free=!setup.free;draw()},freeball:freeTurn,
+  allow(){const r=S.res;if(r.ok||!r.said)return;r.pts=overrule(S.g,r.ms);r.ok=true;draw();Synth.blip("yes")},
+  hear(){if(sound){sound.stop();sound=null}else{Synth.unlock();sound=Synth.play(BY[S.song])}draw()},
+  next(){if(S.last)go("round",{end:endRound(S.g)});else go("ready")},
+  cut(v){if(S.cutDone)return;if(+v<0)S.cutDone="Everyone was spared.";else{cutClip(S.g,+v);const p=S.g.players[v];S.cutDone=`${p.name} now hears ${secs(p.clip)}.`}draw()},
+  round(){nextRound(S.g);go("ready")},
+  bracket(){const b=bracket(S.g);S.b=b.duel?{stage:"duel",pair:b.duel,leader:b.leader,wins:[0,0]}:{stage:"final",pair:[b.leader,b.challenger],leader:b.leader,wins:[0,0]};go("vsready")},
+  crown(){go("champ",{champ:standings(S.g)[0].i});Synth.unlock();Synth.blip("win")},
+  vsgo(){countdown("Hands ready",startVs)},
+  vspick(v,k){const d=S.d;k=+k;if(d.out[k]||d.winner!==null)return;duelPick(d,k,v===S.song);
+    if(d.winner!==null)return endVs(k);
+    Synth.blip("no");$("#who"+k).textContent=S.g.players[S.b.pair[k]].name+", locked out";document.querySelectorAll(`[data-side="${k}"] button`).forEach(b=>b.disabled=true);
+    if(d.dead)later(()=>endVs(null),500)},
+  vsskip(){endVs(null)},
+  vsnext(){const b=S.b,w=S.won;if(w!==null&&b.stage==="duel")S.b={stage:"final",pair:[b.leader,b.pair[w]],leader:b.leader,wins:[0,0]};
+    else if(w!==null&&b.wins[w]>=RULES.finalWins){go("champ",{champ:b.pair[w]});return Synth.blip("win")}
+    go("vsready")},
+  again(){newMatch(S.g)},home(){S.g=null;go("home")},
+  quit(){if(quitArm){S.g=null;go("home")}else{quitArm=true;draw()}},
+};
+// The endRound call after round 3 moves straight to the standings.
+const next0=A.next;A.next=()=>{if(S.last&&S.g.round===RULES.regularRounds){endRound(S.g);go("stand")}else next0()};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b||b.disabled||b.dataset.act==="vspick")return;A[b.dataset.act](b.dataset.v,b.dataset.k);save()});
+// Head-to-head picks fire on touch-down, so two people can press at once.
+document.addEventListener("pointerdown",e=>{const b=e.target.closest('[data-act="vspick"]');if(b&&!b.disabled)A.vspick(b.dataset.v,b.dataset.k)});
+document.addEventListener("keydown",e=>{const b=e.target.closest&&e.target.closest('[data-act="vspick"]');if(b&&!b.disabled&&(e.key==="Enter"||e.key===" ")){e.preventDefault();A.vspick(b.dataset.v,b.dataset.k)}});
+document.addEventListener("input",e=>{if(e.target.dataset.i!==undefined)setup.names[+e.target.dataset.i]=e.target.value;else if(e.target.id==="vibe")setup.vibe=e.target.value;save()});
+document.addEventListener("submit",e=>{e.preventDefault();freeAnswer()});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&(S.view==="count"||["vs","play","type"].includes(S.view)))go(S.b?"vsready":"ready")});
+
+const start=d=>{
+  if(d&&d.S){S=d.S;ai=d.ai||null;setup=d.setup||setup;if(["count","play","type"].includes(S.view)&&!S.b)S.view="ready";else if(["count","vs"].includes(S.view))S.view="vsready"}
+  draw();
+};
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({S,ai,setup}));
+if(hot?.ready)hot.ready(start);else start(hot?.data??{});
+if(window.claude?.use)window.claude.use("sample").then(s=>{ask=s;if(s&&S.view==="home"&&!(document.activeElement&&document.activeElement.tagName==="INPUT"))draw()}).catch(()=>{});
+}
+</script>
+</body>
+</html>

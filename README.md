@@ -1,0 +1,23 @@
+# Name That Tune
+
+A pass-the-phone party game. Hear a sliver of a song, name it fast, and trust nobody.
+
+This is the first playable version. It is a web page, not yet an iPhone app.
+
+## Run it
+Open `web/index.html` in a browser. Nothing to install. Run the rule tests with `node web/test.js`.
+
+"Let Claude build the set" only appears when the page is opened as a Claude artifact.
+
+## Rules
+- Three rounds. Each player hears their own clip from a random spot and picks from 6 look-alike titles. Points fall from 1,000 to 200 over 15 seconds.
+- Free-ball: type the title instead. Close spelling counts. Right pays double the clock, wrong costs the clock. The clock runs over 30 seconds.
+- Round 1 winner loses two wrong answers from their list for the rest of the rounds.
+- Round 2 winner: if it is the same player, they may cut 0.1s from someone's clips. Otherwise they get the fewer-answers perk.
+- Optional bracket: the bottom two play a death match (song from the start, until someone names it), and the survivor plays the leader, first to two.
+
+## Files
+- `web/engine.js`: rules, look-alike answers, spelling-tolerant matching. No screen or sound code.
+- `web/songs.js`: 59 public domain melodies as note data.
+- `web/synth.js`: plays them.
+- `web/index.html`: the screens.
