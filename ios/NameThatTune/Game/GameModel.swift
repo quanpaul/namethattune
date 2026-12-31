@@ -7,6 +7,8 @@ struct Setup: Codable, Equatable {
     var genres: Set<String> = [], eras: Set<String> = []
     var builtInGenres: Set<String> = []
     var theme = ""
+    /// Random chose the genre and era. `hidePicks` keeps them secret until the game ends.
+    var random = false, hidePicks = false
     var clip = 2.0
     var perRound = 3
     var freeBall = true
@@ -19,7 +21,7 @@ final class GameModel {
     struct Outcome { let player: Int; var right: Bool; var points: Int; let seconds: Double; let picked: String?; let typed: String? }
     struct Upcoming { let tune: Tune, choices: [Tune] }
 
-    var setup = Setup() { didSet { if !testing, let d = try? JSONEncoder().encode(setup) { UserDefaults.standard.set(d, forKey: "setup") } } }
+    var setup = Setup() { didSet { if !testing, let d = try? JSONEncoder().encode(setup) { UserDefaults.standard.set(d, forKey: "setup-2") } } }
     private(set) var screen = Screen.home
     private(set) var game = Game(names: ["", ""], clip: 2, perRound: 3, freeBall: true)
     private(set) var match: Match?
@@ -47,7 +49,7 @@ final class GameModel {
     init() {
         if testing {
             setup = Setup(names: ["Mia", "Theo", "Wilhelmina"], appleMusic: false, clip: 1.5, perRound: 1)
-        } else if let d = UserDefaults.standard.data(forKey: "setup"), let s = try? JSONDecoder().decode(Setup.self, from: d) {
+        } else if let d = UserDefaults.standard.data(forKey: "setup-2"), let s = try? JSONDecoder().decode(Setup.self, from: d) {
             setup = s
         }
     }
@@ -65,13 +67,27 @@ final class GameModel {
 
     // MARK: Starting
 
-    func start() {
+    /// Picks one genre, and one era when playing real songs.
+    func roll() {
+        setup.random = true; setup.theme = ""
+        if setup.appleMusic {
+            setup.genres = Set(AppleMusic.genres.shuffled().prefix(1)); setup.eras = Set(AppleMusic.eras.map(\.name).shuffled().prefix(1))
+        } else { setup.builtInGenres = Set(BuiltInTunes.genres.shuffled().prefix(1)) }
+    }
+    var secretMix: Bool { setup.random && setup.hidePicks }
+    var mixName: String { (setup.appleMusic ? Array(setup.eras) + Array(setup.genres) : Array(setup.builtInGenres)).joined(separator: " ") }
+
+    func start(tries: Int = 4) {
         screen = .loading; problem = nil; usesApple = setup.appleMusic
         let s = setup
         flow = Task {
             do {
                 let mix = s.appleMusic ? SongMix(genres: s.genres, eras: s.eras, theme: s.theme) : SongMix(genres: s.builtInGenres)
-                pool = try await source.songs(for: mix)
+                do { pool = try await source.songs(for: mix) } catch let e as MusicError where e.tooFew && s.random && tries > 0 {
+                    // A thin random mix rolls again on its own.
+                    guard !Task.isCancelled else { return }
+                    roll(); start(tries: tries - 1); return
+                }
                 guard !Task.isCancelled else { return }
                 used = []
                 newGame()

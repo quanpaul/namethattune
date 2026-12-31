@@ -11,8 +11,17 @@ struct HomeView: View {
                 Text("One phone, two to eight friends. Hear a sliver of a song, name it fast, and trust nobody.").foregroundStyle(Color.soft)
                 players
                 Card(title: "Songs") {
-                    Picker("Songs", selection: $m.setup.appleMusic) { Text("Apple Music").tag(true); Text("Built-in tunes").tag(false) }.pickerStyle(.segmented)
-                    if m.setup.appleMusic {
+                    Picker("Songs", selection: Binding(get: { m.setup.appleMusic }, set: { m.setup.appleMusic = $0; if m.setup.random { m.roll() } })) { Text("Apple Music").tag(true); Text("Built-in tunes").tag(false) }.pickerStyle(.segmented)
+                    HStack {
+                        Button { m.roll() } label: { Label(m.setup.random ? "Roll again" : "Random", systemImage: "dice.fill") }.buttonStyle(Chip(on: m.setup.random)).accessibilityIdentifier("random")
+                        Spacer()
+                        Toggle("Hide the picks", isOn: $m.setup.hidePicks).fixedSize()
+                    }
+                    if m.secretMix {
+                        Text("The mix is a secret").font(.title(26))
+                        Text("Random has chosen. You'll find out what it was when the game ends.").foregroundStyle(Color.soft)
+                        Button("Choose it ourselves") { m.setup.random = false; m.setup.genres = []; m.setup.eras = []; m.setup.builtInGenres = [] }.font(.headline).frame(minHeight: 44)
+                    } else if m.setup.appleMusic {
                         chips("Era", AppleMusic.eras.map(\.name), $m.setup.eras, any: false)
                         chips("Genre", AppleMusic.genres, $m.setup.genres)
                         Text("Or name a theme").font(.headline)
@@ -60,9 +69,9 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(title).font(.headline)
             Flow {
-                if any { Button("Any") { on.wrappedValue = [] }.buttonStyle(Chip(on: on.wrappedValue.isEmpty)) }
+                if any { Button("Any") { m.setup.random = false; on.wrappedValue = [] }.buttonStyle(Chip(on: on.wrappedValue.isEmpty)) }
                 ForEach(all, id: \.self) { x in
-                    Button(x) { on.wrappedValue.formSymmetricDifference([x]) }.buttonStyle(Chip(on: on.wrappedValue.contains(x)))
+                    Button(x) { m.setup.random = false; on.wrappedValue.formSymmetricDifference([x]) }.buttonStyle(Chip(on: on.wrappedValue.contains(x)))
                         .accessibilityAddTraits(on.wrappedValue.contains(x) ? .isSelected : [])
                 }
             }

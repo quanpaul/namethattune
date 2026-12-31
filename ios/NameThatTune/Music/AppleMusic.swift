@@ -30,7 +30,7 @@ final class AppleMusic: MusicSource {
                 let t = remember(song)
                 return seen.insert(Matching.key(t.title)).inserted ? t : nil
             }
-            guard tunes.count >= 8 else { throw MusicError("Apple Music only found \(tunes.count) songs for that mix. Try something broader.") }
+            guard tunes.count >= 8 else { throw MusicError("Apple Music only found \(tunes.count) songs for that mix. Try something broader.", tooFew: true) }
             return Array(tunes.prefix(150))
         } catch let e as MusicError { throw e } catch {
             throw MusicError("Apple Music didn't answer. Check the connection and try again. (\(error.localizedDescription))")

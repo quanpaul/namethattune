@@ -14,6 +14,7 @@ final class PlayThroughTests: XCTestCase {
         continueAfterFailure = false
         app.launchArguments = ["-uitest"]; app.launch()
         shot("01-home"); app.swipeUp(); shot("02-home-lower")
+        app.buttons["random"].tap(); shot("02-random")
         app.buttons["Start the game"].tap()
         for round in 1...3 {
             for player in 0..<3 {

@@ -9,7 +9,8 @@ struct SongMix: Equatable {
 
 struct MusicError: LocalizedError {
     let errorDescription: String?
-    init(_ text: String) { errorDescription = text }
+    var tooFew = false
+    init(_ text: String, tooFew: Bool = false) { errorDescription = text; self.tooFew = tooFew }
 }
 
 /// Where songs come from. Apple Music and the built-in tunes both fit behind this.

@@ -90,7 +90,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const LIB=SONGS.map(s=>({...s,contour:contour(parseSong(s).notes)})),BY=Object.fromEntries(LIB.map(s=>[s.id,s]));
 const GENRES=[...new Set(LIB.map(s=>s.genre))];
 const KEY="ntt-setup-v1";
-let setup={names:["",""],genres:[],clip:2,perRound:3,vibe:"",free:true};
+let setup={names:["",""],genres:[],clip:2,perRound:3,vibe:"",free:true,random:false,hide:false};
 try{const o=JSON.parse(localStorage.getItem(KEY)||"null");if(o&&Array.isArray(o.names)&&o.names.length>1)setup={...setup,...o}}catch{}
 let S={view:"home",g:null},ask=null,ai=null,aiMsg="",aiBusy=false,sound=null,raf=0,timers=[],quitArm=false;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(setup))}catch{}};
@@ -109,6 +109,7 @@ ${[172,156,140,124,108,92].map(r=>`<circle cx="200" cy="200" r="${r}" fill="none
 const hero=`<svg viewBox="0 0 400 400" aria-hidden="true">${record_(true).replace(/<\/?svg[^>]*>/g,"")}<circle cx="200" cy="200" r="9" fill="#45132f"/>
 <g fill="none" stroke-linecap="round"><path d="M366 40 352 190 272 262" stroke="#8c0f40" stroke-width="15"/><path d="M364 38 350 187 271 259" stroke="#fff3df" stroke-width="10"/></g><circle cx="366" cy="40" r="25" fill="#c21d5e"/><circle cx="363" cy="36" r="14" fill="#ff8db2"/><rect x="246" y="246" width="38" height="26" rx="6" transform="rotate(-42 265 259)" fill="#c21d5e"/></svg>`;
 
+const secret=()=>setup.random&&setup.hide&&!ai;
 function pool(){
   if(ai)return ai.pool;
   return LIB.filter(s=>(!setup.genres.length||setup.genres.includes(s.genre))).map(s=>s.id);
@@ -126,8 +127,9 @@ home(){
   <div class="card"><h3>Who's playing</h3><div class="names">${list.map((x,i)=>`<div><input id="n${i}" data-i="${i}" maxlength="14" autocomplete="off" aria-label="Player ${i+1} name" placeholder="Player ${i+1}" value="${esc(x)}">${list.length>2?`<button data-act="drop" data-v="${i}" aria-label="Remove player ${i+1}">×</button>`:""}</div>`).join("")}</div>${list.length<8?`<button class="text" data-act="add">Add a player</button>`:""}</div>
   <div class="card" style="display:grid;gap:14px">
    ${ai?`<div><h3>Claude's set: ${esc(ai.name)}</h3><p class="small soft">${ai.pool.length} songs, with look-alike answers picked for each. The titles stay secret.</p><button class="text" data-act="clearai">Use genres instead</button></div>`:
-   `<div><h3>Genre</h3><div class="chips">${chip("gall","","Everything",!setup.genres.length)}${GENRES.map(x=>chip("genre",x,x,setup.genres.includes(x))).join("")}</div></div>
-   <div><h3>Era</h3><div class="chips">${ERAS.map(e=>`<button disabled>${e}</button>`).join("")}</div><p class="small soft" style="margin-top:8px">Eras switch on with real songs in the iPhone app. The tunes here are all older than the 70s.</p></div>`}
+   `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between" class="chips">${chip("roll","",setup.random?"Roll again":"Random",setup.random)}${chip("hide","",setup.hide?"Picks hidden":"Picks shown",setup.hide)}</div>
+   ${secret()?`<div><p class="big" style="font-size:26px">The mix is a secret</p><p class="soft">Random has chosen. You'll find out what it was when the game ends.</p><button class="text" data-act="gall">Choose it ourselves</button></div>`:`<div><h3>Genre</h3><div class="chips">${chip("gall","","Everything",!setup.genres.length)}${GENRES.map(x=>chip("genre",x,x,setup.genres.includes(x))).join("")}</div></div>
+   <div><h3>Era</h3><div class="chips">${ERAS.map(e=>`<button disabled>${e}</button>`).join("")}</div><p class="small soft" style="margin-top:8px">Eras switch on with real songs in the iPhone app. The tunes here are all older than the 70s.</p></div>`}`}
    ${ask&&!ai?`<div><h3>Or let Claude build the set</h3><input id="vibe" maxlength="80" placeholder="Songs a pirate would hum" aria-label="Describe the set you want" value="${esc(setup.vibe)}"><button class="alt" style="background:#ffe3d3;margin-top:8px" data-act="ai" ${aiBusy?"disabled":""}>${aiBusy?"Picking songs…":"Ask Claude"}</button>${aiMsg?`<p class="err">${esc(aiMsg)}</p>`:""}</div>`:""}
   </div>
   <div class="card" style="display:grid;gap:10px"><div class="step"><span>Clip length</span><div><button data-act="clip" data-v="-1" aria-label="Shorter clip">−</button><b>${secs(setup.clip)}</b><button data-act="clip" data-v="1" aria-label="Longer clip">+</button></div></div>
@@ -135,7 +137,7 @@ home(){
   <div class="step"><span>Free-ball</span><div class="chips">${chip("free","",setup.free?"On":"Off",setup.free)}</div></div></div>
   ${n<4?`<p class="err">Only ${n} ${n===1?"song fits":"songs fit"} that mix. Add a genre.</p>`:""}
   <button class="go" data-act="start" ${n<4?"disabled":""}>Start the game</button>
-  <p class="small soft">${n} built-in tunes in this mix. Turn your sound on, and flip the iPhone's silent switch off.</p></section></div>`},
+  <p class="small soft">${secret()?"":n+" built-in tunes in this mix. "} Turn your sound on, and flip the iPhone's silent switch off.</p></section></div>`},
 ready(){
   const g=S.g,p=who(g),st=standings(g),k=st.findIndex(x=>x.i===p.i),lap=Math.floor(g.turn/g.players.length)+1;
   return `<p class="small soft">Round ${g.round} of ${RULES.regularRounds}, song ${lap} of ${g.perRound}</p><div class="mid"><div><p>Pass the phone to</p><h2>${esc(p.name)}</h2></div>
@@ -167,7 +169,7 @@ vs(){const b=S.b,side=k=>`<section class="side ${k?"":"top"}" data-side="${k}"><
   return `<div class="vs">${side(0)}<div class="net"><span>${b.stage==="final"?`Final, ${b.wins[0]} to ${b.wins[1]}`:"Death match"}</span><button data-act="vsskip">New song</button></div>${side(1)}</div>`},
 vsend(){const b=S.b,w=S.won,s=BY[S.song];return `<div class="mid"><div><p class="soft">It was</p><h2>${esc(s.title)}</h2></div><div class="card"><h3>${w===null?"Nobody got it":`${nm(b.pair[w])} got it in ${(S.ms/1000).toFixed(2)}s`}</h3><p>${w===null?"Same two players, new song.":b.stage==="duel"?`${nm(b.pair[w])} survives and plays ${nm(b.leader)} next. ${nm(b.pair[1-w])} is out.`:b.wins[w]>=RULES.finalWins?"That decides it.":`${nm(b.pair[0])} ${b.wins[0]}, ${nm(b.pair[1])} ${b.wins[1]}. First to ${RULES.finalWins}.`}</p></div></div>
   <button class="go" data-act="vsnext">${w===null?"Play another":b.stage==="duel"?"On to the final":b.wins[w]>=RULES.finalWins?"Crown the winner":"Next song"}</button>`},
-champ(){return `<div class="mid"><div class="disc" style="width:min(70vw,260px)">${record_(true)}</div><div style="text-align:center"><p>The champion is</p><h1>${nm(S.champ)}</h1></div><div class="card"><h3>Points after three rounds</h3>${place(S.g)}</div></div><button class="go" data-act="again">Play again</button><button class="alt" data-act="home">Change players or songs</button>`},
+champ(){return `<div class="mid"><div class="disc" style="width:min(70vw,260px)">${record_(true)}</div><div style="text-align:center"><p>The champion is</p><h1>${nm(S.champ)}</h1></div>${S.g.mix?`<p style="text-align:center;font-weight:800">The secret mix was ${esc(S.g.mix)}</p>`:""}<div class="card"><h3>Points after three rounds</h3>${place(S.g)}</div></div><button class="go" data-act="again">Play again</button><button class="alt" data-act="home">Change players or songs</button>`},
 };
 function draw(){app.className=S.view==="home"?"wide":"";app.innerHTML=V[S.view]()}
 
@@ -219,7 +221,7 @@ function endVs(w){
 }
 function newMatch(g0){
   const g=newGame({names:setup.names.map((n,i)=>n.trim()||"Player "+(i+1)),clip:setup.clip,perRound:setup.perRound,pool:g0?g0.pool:pool(),decoys:g0?g0.decoys:ai&&ai.decoys});
-  g.clip0=setup.clip;g.free=setup.free;S.g=g;S.b=null;go("ready");
+  g.clip0=setup.clip;g.free=setup.free;g.mix=g0?g0.mix:secret()?setup.genres.join(", "):"";S.g=g;S.b=null;go("ready");
 }
 async function askClaude(){
   aiBusy=true;aiMsg="";setup.vibe=$("#vibe").value.trim()||"Songs a pirate would hum";save();draw();
@@ -239,7 +241,7 @@ ${LIB.map(s=>[s.id,s.title,s.genre,s.year].join(" | ")).join("\n")}`);
 const toggle=(a,v)=>a.includes(v)?a.filter(x=>x!==v):[...a,v];
 const A={
   add(){setup.names.push("");draw();$("#n"+(setup.names.length-1)).focus()},drop(v){setup.names.splice(+v,1);draw()},
-  gall(){setup.genres=[];draw()},genre(v){setup.genres=toggle(setup.genres,v);draw()},
+  gall(){setup.genres=[];setup.random=false;draw()},roll(){setup.random=true;setup.genres=shuffle(GENRES).slice(0,1);draw()},hide(){setup.hide=!setup.hide;draw()},genre(v){setup.random=false;setup.genres=toggle(setup.genres,v);draw()},
   clip(v){setup.clip=Math.min(6,Math.max(.5,Math.round((setup.clip+v*.5)*10)/10));draw()},per(v){setup.perRound=Math.min(6,Math.max(1,setup.perRound+ +v));draw()},
   ai:askClaude,clearai(){ai=null;draw()},start(){newMatch()},
   play(){countdown(who(S.g).name+", listen closely",startTurn)},pick:answer,free(){setup.free=!setup.free;draw()},freeball:freeTurn,

@@ -164,6 +164,7 @@ struct ChampionView: View {
             Spacer()
             Record { Image(systemName: "crown.fill").font(.system(size: 34)) }.frame(width: 230).frame(maxWidth: .infinity)
             VStack(spacing: 2) { Text("The champion is"); Text(m.champion.map(m.name) ?? "").font(.title(54)).minimumScaleFactor(0.5).multilineTextAlignment(.center).accessibilityIdentifier("champion") }.frame(maxWidth: .infinity)
+            if m.secretMix { Text("The secret mix was \(m.mixName)").font(.headline).frame(maxWidth: .infinity) }
             Card(title: "Points after three rounds") { ScoreRows(rows: m.standingRows) }
             Spacer()
         } actions: {
