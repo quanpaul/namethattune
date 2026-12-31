@@ -27,7 +27,7 @@ a=wb.active; a.title='Summary'; q=wb.create_sheet('Songs'); f=wb.create_sheet('S
 cols=['Song','Artist','Chorus at','Status','Confidence','Suspected problem','Your check','Notes','Genres','Era','Year','Song length','Evidence','Listed because','Listen']; wd=[34,26,10,10,12,40,13,28,36,13,8,10,32,16,9]
 head(q,1,cols,wd); songs=sorted(S.values(),key=lambda s:(s['artist'].lower().removeprefix('the '),s['song'].lower())); n=len(songs)+1
 for i,s in enumerate(songs,2):
-    z=g[s['key']]; v=[s['song'],s['artist'],mm(s['start']),s['status'],None if s['conf'] is None else round(s['conf'],3),s['why'] or ('Score just under 90%' if s['status']=='Check' else ''),None,None,', '.join(x.replace(' Only (All Genres)','') for x in z['ge']),', '.join(z['er']),z['y'] or None,mm(s['length']),s['evidence'],z['src'],None]
+    z=g[s['key']]; v=[s['song'],s['artist'],mm(s['start']),s['status'],None if s['conf'] is None else round(s['conf'],3),s['why'] or ('No clear problem, but the score is under 90%' if s['status']=='Check' else ''),None,None,', '.join(x.replace(' Only (All Genres)','') for x in z['ge']),', '.join(z['er']),z['y'] or None,mm(s['length']),s['evidence'],z['src'],None]
     if s['status']=='Ready': v[5]=''
     for j,y in enumerate(v,1):
         if y not in(None,''): cell(q,i,j,y).number_format='0.0%' if j==5 else '@' if j in(3,12) else 'General'

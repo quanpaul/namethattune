@@ -41,8 +41,15 @@ jobs:
           xcodebuild build-for-testing $FLAGS -destination "id=$SIM" > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -9 | sed -E 's/^/::error::/'; tail -20 build.log; exit 1; }
       - name: Rule tests
         run: |
-          set -o pipefail
-          xcodebuild test-without-building $FLAGS -destination "id=$SIM" -only-testing:Tests 2>&1 | grep --line-buffered -E "error:|Test Case.*(passed|failed)|\*\* "
+          # A slow Mac sometimes can't launch the test runner. Try again only if no test had started.
+          for try in 1 2 3; do
+            xcodebuild test-without-building $FLAGS -destination "id=$SIM" -only-testing:Tests > rules.log 2>&1 && ok=1 || ok=0
+            grep -E "error:|Test Case.*(passed|failed)|\*\* " rules.log || true
+            [ $ok = 1 ] && exit 0
+            grep -q "Test Case" rules.log && exit 1
+            tail -30 rules.log
+          done
+          exit 1
       - name: Play a whole game
         run: |
           # A slow Mac sometimes can't launch the test runner. Try again only if no test had started.
@@ -55,15 +62,6 @@ jobs:
             tail -30 ui.log
           done
           exit 1
-      - name: Build for a real iPhone
-        run: |
-          set -o pipefail
-          xcodebuild build -project NameThatTune.xcodeproj -target NameThatTune -configuration Release -sdk iphoneos SYMROOT="$PWD/build/phone" CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO > phone.log 2>&1 || { grep -E "error:" phone.log | sort -u | head -9 | sed -E 's/^/::error::/'; exit 1; }
-          mkdir Payload && cp -R build/phone/Release-iphoneos/NameThatTune.app Payload/ && zip -qry NameThatTune.ipa Payload
-      - uses: actions/upload-artifact@v4
-        with:
-          name: NameThatTune-unsigned-ipa
-          path: ios/NameThatTune.ipa
       - name: Print screenshots
         if: always()
         run: |
@@ -79,3 +77,26 @@ jobs:
                       subprocess.run(['sips', '-s', 'format', 'jpeg', '-s', 'formatOptions', '55', '--resampleWidth', '420', f, '--out', 'o.jpg'], capture_output=True)
                       print('SHOT', n, base64.b64encode(open('o.jpg', 'rb').read()).decode())
           P
+  # An installable file with no signature. Whoever installs it signs it with their own Apple ID.
+  phone:
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v5
+      - name: Get XcodeGen
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/x.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.45.4/xcodegen.zip
+          unzip -q "$RUNNER_TEMP/x.zip" -d "$RUNNER_TEMP" && "$RUNNER_TEMP/xcodegen/bin/xcodegen"
+      - name: Build for a real iPhone
+        run: |
+          set -o pipefail
+          x=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); export DEVELOPER_DIR="$x/Contents/Developer"
+          xcodebuild build -project NameThatTune.xcodeproj -target NameThatTune -configuration Release -sdk iphoneos SYMROOT="$PWD/build/phone" CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO > phone.log 2>&1 || { grep -E "error:" phone.log | sort -u | head -9 | sed -E 's/^/::error::/'; exit 1; }
+          mkdir Payload && cp -R build/phone/Release-iphoneos/NameThatTune.app Payload/ && zip -qry NameThatTune.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NameThatTune-unsigned-ipa
+          path: ios/NameThatTune.ipa
