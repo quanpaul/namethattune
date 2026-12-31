@@ -2,6 +2,33 @@ name: probe
 on: {push: {branches: [ci-probe]}}
 jobs:
   p:
-    strategy: {fail-fast: false, matrix: {os: [ubuntu-latest, macos-15, macos-14]}}
-    runs-on: ${{ matrix.os }}
-    steps: [{run: uname -a}]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          swift --version
+          cd ios
+          fail=0
+          swiftc -parse $(find . -name '*.swift') > p.log 2>&1 || fail=1
+          mkdir -p t && sed -n '/^final class RulesTests/,$p' Tests/RulesTests.swift > /dev/null
+          mkdir -p pkg/Sources/NameThatTune pkg/Tests/T
+          cp NameThatTune/Game/{Tune,Matching,Game}.swift pkg/Sources/NameThatTune/
+          python3 - <<'P'
+          s=open('NameThatTune/Music/BuiltInTunes.swift').read()
+          i=s.index('    struct Score'); j=s.index('    static let genres'); k=s.index('enum Synth')
+          open('pkg/Sources/NameThatTune/Synth.swift','w').write('import Foundation\nfinal class BuiltInTunes {\n'+s[i:j]+'''
+              let tunes: [Tune]
+              static let file = ProcessInfo.processInfo.environment["SONGS"]!
+              init() { let list = try! JSONDecoder().decode([Score].self, from: Data(contentsOf: URL(fileURLWithPath: Self.file)))
+              tunes = list.map { s in let n = Array(s.notes.prefix(9)); let c = (1..<n.count).map { [n[$0][2]-n[$0-1][2], log2(n[$0][1]/n[$0-1][1])] }
+                return Tune(id: s.id, title: s.title, genre: s.genre, year: s.year, aka: s.aka, contour: c) } }
+          }
+          '''+s[k:])
+          t=open('Tests/RulesTests.swift').read().replace('Bundle(for: GameModel.self).url(forResource: "songs", withExtension: "json")!','URL(fileURLWithPath: BuiltInTunes.file)').replace('@MainActor\n','')
+          open('pkg/Tests/T/RulesTests.swift','w').write(t)
+          open('pkg/Package.swift','w').write('// swift-tools-version:5.9\nimport PackageDescription\nlet package = Package(name:"P",targets:[.target(name:"NameThatTune"),.testTarget(name:"T",dependencies:["NameThatTune"])])\n')
+          P
+          SONGS=$PWD/NameThatTune/Resources/songs.json swift test --package-path pkg > t.log 2>&1 || fail=1
+          grep -hE "error" p.log t.log | sort -u | head -9 | sed 's/^/::error::/'
+          echo "::notice::$(grep -E 'Executed' t.log | tail -1)"
+          exit $fail
