@@ -89,7 +89,13 @@ enum Matching {
     private static func tuneLikeness(_ x: [[Double]], _ y: [[Double]]) -> Double {
         let n = min(x.count, y.count)
         guard n > 0 else { return 0 }
-        return (0..<n).reduce(0) { $0 + exp(-abs(x[$1][0] - y[$1][0]) / 3) * 0.7 + exp(-abs(x[$1][1] - y[$1][1])) * 0.3 } / Double(n)
+        var sum = 0.0
+        for i in 0..<n {
+            let pitch: Double = exp(-abs(x[i][0] - y[i][0]) / 3)
+            let rhythm: Double = exp(-abs(x[i][1] - y[i][1]))
+            sum += 0.7 * pitch + 0.3 * rhythm
+        }
+        return sum / Double(n)
     }
 
     /// How easily could you mistake b for a?
@@ -97,7 +103,11 @@ enum Matching {
         var s = 0.35 * titleLikeness(a.title, b.title) + 0.35 * tuneLikeness(a.contour, b.contour)
         if a.genre == b.genre { s += 0.12 }
         if !a.artist.isEmpty, a.artist == b.artist { s += 0.25 }
-        if let x = a.year, let y = b.year { s += (a.artist.isEmpty ? 0.08 : 0.2) * max(0, 1 - Double(abs(x - y)) / (a.artist.isEmpty ? 100 : 15)) }
+        if let x = a.year, let y = b.year {
+            // Real songs sit decades apart at most. The old melodies span centuries.
+            let old = a.artist.isEmpty, span: Double = old ? 100 : 15, weight: Double = old ? 0.08 : 0.2
+            s += weight * max(0, 1 - Double(abs(x - y)) / span)
+        }
         return s
     }
 

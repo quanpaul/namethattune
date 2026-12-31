@@ -77,10 +77,14 @@ enum Synth {
         guard from < out.count, n > 0 else { return }
         for i in 0..<min(n, out.count - from) {
             let s = Float(i) / rate
-            var env = min(1, s / t.attack) * min(1, (seconds - s) / 0.04)
+            var env: Float = min(1, s / t.attack)
+            env *= min(1, (seconds - s) / 0.04)
             if t.decay > 0 { env *= exp(-s / t.decay) }
             var v: Float = 0
-            for (m, l) in t.h { v += sin((hz * m * s).truncatingRemainder(dividingBy: 1) * tau) * l }
+            for (m, l) in t.h {
+                let phase: Float = (hz * m * s).truncatingRemainder(dividingBy: 1)
+                v += sin(phase * tau) * l
+            }
             out[from + i] += v * env * level
         }
     }
@@ -94,7 +98,11 @@ enum Synth {
             let a = s.bars[i], b = i + 1 < s.bars.count ? s.bars[i + 1] : s.length
             let inside = s.notes.filter { $0[0] >= a - 1e-6 && $0[0] < b - 1e-6 }
             guard !inside.isEmpty else { return nil }
-            let fit = sets.enumerated().map { k, c in inside.reduce(k == 0 ? 0.3 : 0) { $0 + (c.contains(Int($1[2]) % 12) ? $1[1] * (abs($1[0] - a) < 0.01 ? 1.6 : 1) : 0) } }
+            let fit: [Double] = sets.enumerated().map { k, chord in
+                var total: Double = k == 0 ? 0.3 : 0
+                for n in inside where chord.contains(Int(n[2]) % 12) { total += n[1] * (abs(n[0] - a) < 0.01 ? 1.6 : 1) }
+                return total
+            }
             return (a, b - a, sets[fit.firstIndex(of: fit.max()!)!])
         }
     }
