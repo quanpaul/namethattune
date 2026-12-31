@@ -7,7 +7,9 @@ on:
     paths: [ios/**]
 permissions:
   contents: read
-concurrency: {group: ios-${{ github.ref }}, cancel-in-progress: true}
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     runs-on: macos-26
