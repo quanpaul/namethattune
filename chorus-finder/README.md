@@ -8,6 +8,8 @@ Goal: a chorus time for each song, with a confidence that can be trusted, so Eas
 4. `score2.py` scores every song in `rows.json` and writes `scored.json`. `tl.py` then `tracker.py` rebuild the tracker workbook in `out/`.
 5. `export.py` writes the times the app uses, `ios/NameThatTune/Resources/choruses.json`.
 
+`gsheet.py` builds the workbook behind the Google Sheet. `spot.json` lists the songs in the current spot check.
+
 Statuses: Ready is 90% or more, Check 75 to 90%, Suspect under 75%, Missing means no timed lyrics.
 
 Adding songs: add them to `rows.json`, update `hits.json` in the app to match, run fetch, score2, tl, tracker and export, then listen to 61 random new Ready songs. Two wrong or fewer passes (95% sure that at least 90% are right). Three or more fails: raise the bar and sample again.
